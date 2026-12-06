@@ -1,6 +1,6 @@
 [project]
 name = "skill-agents"
-version = "1.0.0"
+version = "1.0.1"
 description = "Personal AI-agent skills, workflows, and cross-provider sync tools"
 readme = "README.md"
 requires-python = ">=3.12"
