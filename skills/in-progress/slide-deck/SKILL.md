@@ -1,6 +1,6 @@
 ---
 name: slide-deck
-description: Make an editable presentation (.pptx for PowerPoint, Google Slides and Canva) in Thai, English or both, from a topic, an existing document or a ready outline. Four looks (paper-manga, formal, project, academic), 13 layouts, meaning icons, tech logos and the user's own screenshots; the agent writes deck.json and a script builds the file. Use for "ทำสไลด์", "ทำพรีเซนต์", "สไลด์นำเสนอ", "นำเสนอความก้าวหน้า", "สไลด์โปรเจกต์จบ", "make slides", "presentation", "pitch deck", "slide deck", ".pptx". Not for editing an existing .pptx, charts from spreadsheets, or posters.
+description: Make an editable presentation (.pptx for PowerPoint, Google Slides and Canva) in Thai, English or both, from a topic, an existing document or a ready outline. Four looks (paper-manga, formal, project, academic), 16 layouts, meaning icons, tech logos and the user's own screenshots; the agent writes deck.json and a script builds the file. Use for "ทำสไลด์", "ทำพรีเซนต์", "สไลด์นำเสนอ", "นำเสนอความก้าวหน้า", "สไลด์โปรเจกต์จบ", "make slides", "presentation", "pitch deck", "slide deck", and new .pptx files. Not for editing an existing .pptx, charts from spreadsheets, or posters.
 ---
 
 # slide-deck
@@ -23,35 +23,35 @@ Needs Node.js 18+. Install the one dependency inside the skill folder:
 cd <skill> && npm ci
 ```
 
-If the build prints `Missing dependency` and exits with code 2, run that command and build again. You cannot run commands? See "Agents that cannot run commands" below.
+If the build prints `Missing dependency` and exits with code 2, run the command it prints and build again. If you cannot run commands at all, see "Agents that cannot run commands" below.
 
 ## Workflow
 
 ### 1. Brief — ask at most 3 questions
 
-Ask only what you cannot infer from the request or the source document:
+Ask only what you cannot infer from the request or the source document. Content the deck needs but the user did not give (for example "next month's plan" with no items) is one of the questions: never fill it with placeholders or invented items. If no one can answer (a batch run), use the defaults below, drop slides that have no content, and list your assumptions at the top of your reply.
 
 | Ask about | Default when the user does not say |
 |---|---|
-| Purpose and audience → picks the style (table below) | `paper-manga` |
+| Purpose and audience → picks the style (table below) | the style whose "Use for" matches; `paper-manga` only when the purpose is unknown |
 | Language: `th`, `en` or `bilingual` | the language of the user's message |
 | Length | 6–8 slides; about 1 slide per minute of talk |
 | Colors (a hex code, or words like "navy and gold" that you turn into hex) | the style's own colors |
 
 | Style | Use for | Look |
 |---|---|---|
-| `academic` | progress reports, thesis/senior project, class presentations, faculty talks | white, blue corner circles, bold blue titles, color icons |
+| `academic` | progress reports, thesis/senior project, class presentations, faculty talks | white, centred navy titles, blue diagonal stripes in the corners and a white frame on the cover (theme `stripes`, default); or blue corner circles with left titles (theme `circles`) |
 | `formal` | management reports, government or office meetings | white, one navy band, thin rules, no decoration |
 | `project` | product demos, hackathons, startup pitches | light grey, orange accent, hard shadows |
 | `paper-manga` | teaching, workshops, fun internal talks | paper texture, manga panels, speech bubbles, stickers; themes `warm-paper` / `legal-pad` / `manga-ink` |
 
-Custom colors: `primary` recolors titles and bands, `accent` recolors highlights. On `paper-manga` only the accents change; the paper stays.
+Custom colors: `primary` recolors titles and bands, `accent` recolors highlights. With two brand colors, the darker one is `primary` and the brighter one `accent`; with one, set only `primary` and keep the style's accent. Turn color words into a mid-to-dark hex ("dark green" → `#1B5E20`, "deep teal" → `#0F5C63`); the build warns if a color is too light for titles. On `paper-manga` only the accents change; the paper stays.
 
 ### 2. Outline — get a yes before writing JSON
 
 - **Topic only**: write the story as Situation → Complication → Resolution → next step.
 - **Existing document or notes**: pull out the points that matter to this audience; drop the rest.
-- **Ready outline**: keep the user's order.
+- **Ready outline**, or a topic with the points to cover: keep the user's points and order; add only a cover and a closing.
 
 Show the user one line per slide: number, layout, and the title written as the takeaway (see `references/copy-rules.md`). Wait for approval or edits.
 
@@ -61,7 +61,9 @@ Pick layouts by what the slide must do:
 |---|---|
 | open the talk | `cover` |
 | show one problem / goal / idea with 2–5 short points | `focus` (big icon or picture) |
-| show 2–4 parts, features or safeguards side by side | `icon-cards` (or `cards3` for exactly 3 text cards) |
+| list what the talk covers | `agenda` |
+| show 2–6 parts, problems, features or user roles, each with an icon | `icon-cards` (`numbered: true` for problem 1, 2, 3…; or `cards3` for exactly 3 text cards) |
+| list everything in scope or every objective (6–12 items) | `list` |
 | tell a 3-beat story or 3 pain points | `panels3` |
 | list the technologies used | `tech-stack` |
 | show real screenshots or scanned documents | `showcase` |
@@ -69,10 +71,11 @@ Pick layouts by what the slide must do:
 | make one number hit, or compare 2–6 numbers | `stat` |
 | show structured data | `table` |
 | show phases or a schedule | `timeline` |
+| show a month-by-month work plan (Gantt) | `plan` |
 | start a new part, or quote a user | `section` |
-| end with next steps and Q&A | `closing` |
+| end with next steps and Q&A, or just "thank you" | `closing` (leave out `steps` for a thank-you slide) |
 
-Every content slide should carry one picture that *means* the topic: an `icon`, a logo in `tech-stack`, or the user's `image`. Find names with:
+Every content slide whose layout has a picture slot should carry one picture that *means* the topic: an `icon`, a logo in `tech-stack`, or the user's `image` (`cards3`, `table` and `timeline` have none). Find names with:
 
 ```
 node <skill>/scripts/build.js --list icons
@@ -80,6 +83,8 @@ node <skill>/scripts/build.js --list logos
 ```
 
 Each icon line has Thai and English keywords, so you can search it (e.g. for "ความปลอดภัย" → `shield`).
+
+An architecture or flow diagram is a picture, not a layout: draw it with a diagram tool (the `diagram-design` skill if installed), export a PNG next to the deck, and use it as `focus.image` or in `showcase`.
 
 ### 3. Write `deck.json`
 
@@ -135,8 +140,9 @@ Write `deck.json`, then give the user the two commands from Setup and step 4 to 
 
 - `scripts/build.js` — builder, `--list`, `--self-test`
 - `references/deck-schema.md` — deck and common fields, styles, colors, images, errors
-- `references/layouts.md` — all 13 layouts with fields, text budgets and snippets
+- `references/layouts.md` — all 16 layouts with fields, text budgets and snippets
 - `references/copy-rules.md` — Thai and English slide copy, speaker notes
+- `styles/` — one JSON per look (fonts, colors, decoration); read by the build, not edited per deck
 - `examples/` — one complete deck per style
 - `assets/` — textures, stickers, icons (`icons/index.json`), logos (`logos/index.json`)
 - `scripts/dev/` — maintainer scripts that fetch and render assets (not needed to make decks)

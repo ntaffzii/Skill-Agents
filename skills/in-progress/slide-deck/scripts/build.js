@@ -66,20 +66,29 @@ const hasThai = (s) => THAI.test(s);
 function tidy(s) {
   return String(s)
     .normalize('NFC')
-    .replace(/([฀-๿])([A-Za-z0-9])/g, '$1 $2')
-    .replace(/([A-Za-z0-9%])([฀-๿])/g, '$1 $2');
+    .replace(/([฀-๿])((?:\*\*)?)([A-Za-z0-9])/g, '$1 $2$3') // "ใช้**GPS**" -> "ใช้ **GPS**"
+    .replace(/([A-Za-z0-9%])((?:\*\*)?)([฀-๿])/g, '$1$2 $3');
+}
+const plain = (t) => String(t).replace(/\*\*/g, '');
+
+// "**คำ**" marks emphasis (bold, theme emphasis color). Returns pptxgenjs runs, or the string when there is
+// nothing to emphasise or the marks are unbalanced (then they stay as typed).
+function rich(ctx, t, opts) {
+  const parts = t.split('**');
+  if (parts.length < 3 || parts.length % 2 === 0) return t;
+  return parts.map((x, i) => ({ text: x, options: i % 2 ? { ...opts, bold: true, color: ctx.em } : { ...opts } })).filter((r) => r.text);
 }
 
 // pptx lineSpacingMultiple; 1.2 in pptx ~= CSS line-height 1.5 for Thai fonts (measured in Google Slides).
 const LINE = { th: { head: 1.0, body: 1.2 }, en: { head: 0.95, body: 1.1 } };
 const SINGLE_LINE_EM = 1.3; // one pptx "single" line ~= 1.3 x font size for Thai-capable fonts
 
-function textWidth(text, font, size, widths) {
+function textWidth(text, font, size, widths, caps = 1) { // caps > 1: widen capitals (bold all-caps labels)
   const w = widths[font] || { th: 0.6, lat: 0.5 };
   let em = 0;
-  for (const ch of text) {
+  for (const ch of plain(text)) {
     if (MARK.test(ch)) continue;
-    em += ch === ' ' ? 0.28 : THAI.test(ch) ? w.th : w.lat;
+    em += ch === ' ' ? 0.28 : THAI.test(ch) ? w.th : /[A-Z]/.test(ch) ? w.lat * caps : w.lat;
   }
   return em * size; // points
 }
@@ -176,6 +185,7 @@ function validateDeck(deck, styles, base = process.cwd()) {
   const sticker = (o, p) => o.sticker !== undefined && !STICKERS.includes(o.sticker) &&
     errs.push(`${p}.sticker: unknown "${o.sticker}" (available: ${STICKERS.join(', ')})`);
   const num = (o, k, p) => (typeof o[k] !== 'number' || !Number.isFinite(o[k]) || o[k] < 0) && errs.push(`${p}.${k}: must be a number ≥ 0`);
+  const bool = (o, k, p) => o[k] !== undefined && typeof o[k] !== 'boolean' && errs.push(`${p}.${k}: must be true or false`);
   const icon = (o, p) => o.icon !== undefined && !ICONS[o.icon] && errs.push(`${p}.icon: unknown "${o.icon}" (${iconHint(o.icon)})`);
   // User pictures: path relative to the deck.json folder; PNG/JPG up to 5 MB.
   const image = (val, where) => {
@@ -202,6 +212,12 @@ function validateDeck(deck, styles, base = process.cwd()) {
   if (deck.meta !== undefined) {
     const m = obj(deck, 'meta', 'deck', false);
     if (m) ['author', 'date'].forEach((k) => str(m, k, 'deck.meta', false));
+    if (m && m.people !== undefined) arr(m, 'people', 'deck.meta', 1, 3).forEach((pe, i) => {
+      const q = `deck.meta.people[${i}]`;
+      if (!pe || typeof pe !== 'object') return errs.push(`${q}: must be an object like { "role": "จัดทำโดย", "name": "..." }`);
+      str(pe, 'role', q, true);
+      str(pe, 'name', q, true);
+    });
   }
   const slides = arr(deck, 'slides', 'deck', 1, 40);
   slides.forEach((s, i) => {
@@ -212,7 +228,7 @@ function validateDeck(deck, styles, base = process.cwd()) {
     if (!layout) return errs.push(`${p}.layout: unknown "${s.layout}" (available: ${Object.keys(LAYOUTS).join(', ')})`);
     sticker(s, p);
     icon(s, p);
-    layout.validate(s, p, { str, arr, obj, item, sticker, num, icon, image, fail: (m) => errs.push(m) });
+    layout.validate(s, p, { str, arr, obj, item, sticker, num, icon, image, bool, fail: (m) => errs.push(m) });
   });
   return errs;
 }
@@ -233,7 +249,7 @@ function fit(ctx, where, items, box, marginPt) {
     const ls = LINE[hasThai(it.text) ? 'th' : 'en'][it.role === 'head' ? 'head' : 'body'];
     height += n * it.size * SINGLE_LINE_EM * ls + (it.after || 0);
     if (it.maxLines && n > it.maxLines) {
-      const chars = [...it.text].length;
+      const chars = [...plain(it.text)].length;
       reported = true;
       ctx.fitErrors.push(`${it.where || where}: too long (est. ${n} lines, max ${it.maxLines}). Shorten to about ${Math.floor((chars * it.maxLines) / n * 0.95)} characters (now ${chars}).`);
     }
@@ -256,7 +272,8 @@ function addText(ctx, where, text, role, size, box, extra = {}, maxLines) {
   const t = tidy(text);
   const m = extra.margin ?? 4;
   fit(ctx, where, [{ text: t, role, size, maxLines }], box, m);
-  ctx.s.addText(t, { ...box, margin: m, valign: 'top', ...runOpts(ctx, t, role, size, extra), ...extra });
+  const o = { ...runOpts(ctx, t, role, size, extra), ...extra };
+  ctx.s.addText(rich(ctx, t, o), { ...box, margin: m, valign: 'top', ...o });
   return t;
 }
 
@@ -269,15 +286,16 @@ function title(ctx, where, text, x, w, en) {
   const lineW = Math.min(textWidth(t, ctx.fonts.head, size, ctx.widths) / 72, w);
   const deco = { line: { type: 'none' } };
   if (ctx.d.titleStyle === 'marker') ctx.s.addShape(ctx.p.ShapeType.rect, { x: x - 0.08, y: y + 0.5, w: lineW + 0.25, h: 0.36, fill: { color: ctx.t.highlight }, ...deco });
-  addText(ctx, where, t, 'head', size, { x, y, w, h: 0.95 }, { margin: 0, valign: 'middle', color: ctx.t.title }, 1);
+  const align = ctx.d.titleAlign ? { align: ctx.d.titleAlign } : {};
+  addText(ctx, where, t, 'head', size, { x, y, w, h: 0.95 }, { margin: 0, valign: 'middle', color: ctx.t.title, ...align }, 1);
   const below = y + (en ? 1.32 : 1.0);
   if (ctx.d.titleStyle === 'underline') ctx.s.addShape(ctx.p.ShapeType.rect, { x, y: below, w, h: 0.03, fill: { color: ctx.t.title }, ...deco });
   if (ctx.d.titleStyle === 'bar') ctx.s.addShape(ctx.p.ShapeType.rect, { x, y: below, w: 1.1, h: 0.09, fill: { color: ctx.t.accent }, ...deco });
-  if (en) addText(ctx, `${where.replace(/\.title$/, '')}.title_en`, en, 'sub', 18, { x, y: y + 0.9, w, h: 0.42 }, { margin: 0, transparency: 30 }, 1);
+  if (en) addText(ctx, `${where.replace(/\.title$/, '')}.title_en`, en, 'sub', 18, { x, y: y + 0.9, w, h: 0.42 }, { margin: 0, transparency: 30, ...align }, 1);
 }
 
 function bubble(ctx, where, text, box, size = 20, maxLines = 2) {
-  const t = tidy(text);
+  const t = plain(tidy(text));
   const manga = ctx.d.bubbles;
   const fill = manga ? 'ffffff' : ctx.t.highlight;
   fit(ctx, where, [{ text: t, role: 'sub', size, maxLines }], box, 8);
@@ -290,7 +308,7 @@ function bubble(ctx, where, text, box, size = 20, maxLines = 2) {
 
 // Manga sound effect in a starburst; without bursts (formal/project) it becomes bold accent-colored text.
 function burst(ctx, where, text, box, size = 26, rotate = -8) {
-  const t = tidy(text);
+  const t = plain(tidy(text));
   fit(ctx, where, [{ text: t, role: 'head', size, maxLines: 1 }], { w: ctx.d.bursts ? box.w * 0.62 : box.w, h: box.h }, 0);
   if (!ctx.d.bursts) {
     const color = contrast(ctx.t.accent, ctx.t.card) >= 3 ? ctx.t.accent : ctx.t.title;
@@ -352,12 +370,36 @@ function subhead(ctx, s, p) {
   const bi = ctx.lang === 'bilingual' && s.title_en;
   if (!s.subtitle) return bi ? 2.0 : 1.85;
   const y = bi ? 1.8 : 1.5;
-  addText(ctx, `${p}.subtitle`, s.subtitle, 'sub', 20, { x: 0.8, y, w: 11.75, h: 0.5 }, { margin: 0, transparency: 20 }, 1);
+  addText(ctx, `${p}.subtitle`, s.subtitle, 'sub', 20, { x: 0.8, y, w: 11.75, h: 0.5 }, { margin: 0, transparency: 20, ...(ctx.d.titleAlign ? { align: ctx.d.titleAlign } : {}) }, 1);
   return y + 0.65;
 }
 
-// decor.corners "circles": overlapping discs bleeding off the top-left and bottom-right corners (academic).
+// decor.corners (academic): "circles" = overlapping discs bleeding off two corners; "stripes" = stacked right
+// triangles that read as diagonal bands. Framed slides (cover, section, thank-you) use the other two corners
+// and a white rounded frame on top, so only the corners show around it. Shapes, not images: user colors apply.
 function corners(ctx) {
+  if (ctx.d.corners === 'stripes') {
+    const tri = (corner, size) => {
+      const flip = { tl: { flipV: true }, tr: { rotate: 180 }, bl: {}, br: { flipH: true } }[corner];
+      const B = ctx.t.band;
+      const T = ctx.t.title;
+      for (const [k, color] of [[1, tint(B, 0.55)], [0.9, ctx.t.paper], [0.84, B], [0.6, T], [0.36, tint(T, 0.15)]]) {
+        const d = size * k;
+        ctx.s.addShape(ctx.p.ShapeType.rtTriangle, {
+          x: corner[1] === 'l' ? 0 : SLIDE_W - d, y: corner[0] === 't' ? 0 : 7.5 - d, w: d, h: d, fill: { color }, line: { type: 'none' }, ...flip,
+        });
+      }
+    };
+    if (ctx.framed) {
+      tri('tr', 3.6);
+      tri('bl', 2.9);
+      ctx.s.addShape(ctx.p.ShapeType.roundRect, { x: 0.95, y: 0.75, w: SLIDE_W - 1.9, h: 6.0, rectRadius: 0.3, fill: { color: ctx.t.paper }, line: line(ctx, 1) });
+    } else {
+      tri('tl', 1.25);
+      tri('br', 2.5);
+    }
+    return;
+  }
   const c = (x, y, d, color) => ctx.s.addShape(ctx.p.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color }, line: { type: 'none' } });
   c(-0.25, -0.8, 1.05, tint(ctx.t.band, 0.5));
   c(-1.45, -1.45, 2.2, ctx.t.band);
@@ -381,21 +423,20 @@ function stamp(ctx, where, text, box) {
 }
 
 function pageNo(ctx, n) {
-  const color = ctx.d.corners ? inkOn(ctx, ctx.t.band, 14, 'page number') : ctx.t.ink; // sits on the corner disc
+  const color = ctx.d.corners && !ctx.framed ? inkOn(ctx, ctx.t.band, 14, 'page number') : ctx.t.ink; // sits on the corner art
   ctx.s.addText(String(n), { x: 12.25, y: 6.95, w: 0.8, h: 0.4, margin: 0, align: 'right', ...runOpts(ctx, String(n), 'sub', 14, { color }) });
 }
 
 // Paragraph runs (heading + bullets) inside one shape so they rotate together.
 function runs(ctx, parts) {
-  return parts.map((pt, i) => ({
-    text: tidy(pt.text),
-    options: {
-      ...runOpts(ctx, tidy(pt.text), pt.role, pt.size, pt.extra),
-      breakLine: i < parts.length - 1,
-      ...(pt.bullet ? { bullet: { indent: 18 } } : {}),
-      paraSpaceAfter: pt.after || 0,
-    },
-  }));
+  return parts.flatMap((pt, i) => {
+    const t = tidy(pt.text);
+    const o = { ...runOpts(ctx, t, pt.role, pt.size, pt.extra), ...(pt.bullet ? { bullet: { indent: 18 } } : {}), paraSpaceAfter: pt.after || 0 };
+    const r = rich(ctx, t, o);
+    const list = typeof r === 'string' ? [{ text: r, options: o }] : r;
+    list[list.length - 1].options.breakLine = i < parts.length - 1;
+    return list;
+  });
 }
 
 function textCard(ctx, where, box, parts, o = {}) {
@@ -405,8 +446,9 @@ function textCard(ctx, where, box, parts, o = {}) {
   parts.forEach((pt) => (pt.extra = { color, ...(pt.extra || {}) }));
   fit(ctx, where, parts.map((pt) => ({ ...pt, text: tidy(pt.text), indent: pt.bullet ? 18 : 0 })), box, m);
   const frame = o.plain ? {} : {
-    shape: ctx.p.ShapeType.rect, rotate: ctx.d.rotate ? o.rotate || 0 : 0, fill: { color: fill },
-    line: o.dashed ? line(ctx, Math.min(2, ctx.d.border + 0.5), { dashType: 'dash' }) : line(ctx),
+    shape: o.round ? ctx.p.ShapeType.roundRect : ctx.p.ShapeType.rect, ...(o.round ? { rectRadius: o.round } : {}),
+    rotate: ctx.d.rotate ? o.rotate || 0 : 0, fill: { color: fill },
+    line: o.noLine ? { type: 'none' } : o.dashed ? line(ctx, Math.min(2, ctx.d.border + 0.5), { dashType: 'dash' }) : line(ctx),
     ...(o.shadow === false ? {} : shadow(ctx)),
   };
   ctx.s.addText(runs(ctx, parts), { ...box, margin: m, valign: o.valign || 'top', ...(o.align ? { align: o.align } : {}), ...frame });
@@ -419,6 +461,7 @@ const L = (ctx) => (th, en) => (ctx.lang === "th" ? th : ctx.lang === "en" ? en 
 const LAYOUTS = {
   cover: {
     texture: 'ruled',
+    framed: () => true,
     validate(s, p, v) {
       ['title'].forEach((k) => v.str(s, k, p, true));
       ['subtitle', 'bubble', 'sfx', 'stamp'].forEach((k) => v.str(s, k, p, false));
@@ -431,6 +474,8 @@ const LAYOUTS = {
       const align = open ? 'center' : undefined;
       const bi = ctx.lang === 'bilingual';
       const muted = { transparency: 30 };
+      const people = ctx.meta.people || [];
+      if (ctx.framed) return framedCover(ctx, s, p, people);
       if (open && s.icon) icon(ctx, s.icon, { x: SLIDE_W / 2 - 0.6, y: 0.35, w: 1.2, h: 1.2 });
       if (s.bubble) bubble(ctx, `${p}.bubble`, s.bubble, open ? { x: SLIDE_W / 2 - 2.7, y: 1.6, w: 5.4, h: 0.6 } : { x: X, y: 0.7, w: 5.4, h: 1.25 }, open ? 20 : 22, open ? 1 : 2);
       // Text highlight (not a rect) so the marker follows however each app wraps the title.
@@ -443,7 +488,7 @@ const LAYOUTS = {
         if (bi && s.subtitle_en) sub.push({ text: s.subtitle_en, role: 'body', size: 18, maxLines: 1, where: `${p}.subtitle_en`, extra: muted });
         textCard(ctx, `${p}.subtitle`, { x: X, y: 4.75, w: W, h: 1.35 }, sub, { plain: true, align });
       }
-      const meta = [ctx.meta.author, ctx.meta.date].filter(Boolean).join('  ·  ');
+      const meta = [...people.map((pe) => `${pe.role} ${pe.name}`), ctx.meta.author, ctx.meta.date].filter(Boolean).join('  ·  ');
       if (meta) addText(ctx, 'deck.meta', meta, 'sub', 16, { x: X, y: 6.25, w: W, h: 0.55 }, { align }, 1);
       if (open) return;
       if (ctx.d.coverPanel === 'manga') {
@@ -567,14 +612,27 @@ const LAYOUTS = {
 
   closing: {
     texture: 'dotgrid',
+    framed: (s) => !s.steps,
     validate(s, p, v) {
       v.str(s, 'title', p, true);
       ['qa', 'contact'].forEach((k) => v.str(s, k, p, false));
-      v.arr(s, 'steps', p, 1, 3).forEach((st, i) => v.item(st, `${p}.steps[${i}]`));
+      v.arr(s, 'steps', p, 1, 3, false).forEach((st, i) => v.item(st, `${p}.steps[${i}]`));
     },
     render(ctx, s, p) {
       const X = 0.8;
       const tr = L(ctx);
+      if (!s.steps) {
+        // thank-you slide: big title, then qa and contact as smaller lines, all centred
+        const parts = [{ text: s.title, role: 'head', size: 66, maxLines: 2, after: 8, where: `${p}.title`, extra: { color: ctx.t.title } }];
+        if (ctx.lang === 'bilingual' && s.title_en) parts.push({ text: s.title_en, role: 'sub', size: 26, maxLines: 1, after: 6, where: `${p}.title_en`, extra: { transparency: 30 } });
+        if (s.qa) parts.push({ text: s.qa, role: 'sub', size: 28, maxLines: 1, after: 6, where: `${p}.qa` });
+        if (s.contact) parts.push({ text: s.contact, role: 'body', size: 22, maxLines: 2, where: `${p}.contact` });
+        const has = s.icon || (s.sticker && ctx.d.stickers);
+        if (has) art(ctx, s, { x: SLIDE_W / 2 - 0.65, y: 1.05, w: 1.3, h: 1.3 });
+        const top = has ? 2.45 : 1.15;
+        textCard(ctx, `${p}.title`, { x: 1.6, y: top, w: SLIDE_W - 3.2, h: 6.4 - top }, parts, { plain: true, align: 'center', valign: 'middle' });
+        return;
+      }
       title(ctx, `${p}.title`, s.title, X, 11.75, ctx.lang === "bilingual" && s.title_en);
       s.steps.forEach((st, i) => {
         const y = 1.85 + i * 1.5;
@@ -620,7 +678,8 @@ const LAYOUTS = {
           { text: s.stat.label, role: 'sub', size: 26, maxLines: 2, where: `${p}.stat.label` },
         ], { rotate: -1.5, valign: 'middle' });
         if (s.stat.context) addText(ctx, `${p}.stat.context`, s.stat.context, 'body', 22, { x: 7.9, y: 2.2, w: 4.6, h: 3.0 }, {}, 5);
-        art(ctx, s, { x: 11.0, y: 5.2, w: 1.4, h: 1.4 }, 8);
+        // academic's corner circles fill the bottom-right, so the icon sits under the context text there
+        art(ctx, s, ctx.d.corners ? { x: 7.9, y: 5.0, w: 1.3, h: 1.3 } : { x: 11.0, y: 5.2, w: 1.4, h: 1.4 }, 8);
       } else {
         const n = s.bars.length;
         const top = 1.9;
@@ -676,7 +735,8 @@ const LAYOUTS = {
         const t = tidy(text);
         const n = lineCount(t, ctx.fonts[role], size, colW * 72 - 2 * m, ctx.widths);
         if (n > 2) ctx.fitErrors.push(`${where}: too long for a table cell (est. ${n} lines, max 2). Shorten to about ${Math.floor(([...t].length * 2) / n * 0.95)} characters.`);
-        return { n, c: { text: t, options: { ...runOpts(ctx, t, role, size, { color: inkOn(ctx, fill, size, where), bold }), fill: { color: fill }, border, margin: m, valign: 'middle' } } };
+        const o = runOpts(ctx, t, role, size, { color: inkOn(ctx, fill, size, where), bold });
+        return { n, c: { text: rich(ctx, t, o), options: { ...o, fill: { color: fill }, border, margin: m, valign: 'middle' } } };
       };
       const rows = [s.columns.map((c, j) => cell(c, `${p}.columns[${j}]`, headFill, 'sub', true)),
         ...s.rows.map((r, i) => r.map((c, j) => cell(c, `${p}.rows[${i}][${j}]`, ctx.t.card, 'body', false)))];
@@ -728,6 +788,7 @@ const LAYOUTS = {
 
   section: {
     texture: 'dotgrid',
+    framed: (s) => !s.quote,
     validate(s, p, v) {
       ['kicker', 'subtitle', 'sfx'].forEach((k) => v.str(s, k, p, false));
       if (s.quote !== undefined) {
@@ -741,6 +802,17 @@ const LAYOUTS = {
     render(ctx, s, p) {
       const X = 1.1;
       const manga = ctx.d.coverPanel === 'manga';
+      if (ctx.framed) {
+        const parts = [];
+        if (s.kicker) parts.push({ text: s.kicker, role: 'sub', size: 24, maxLines: 1, after: 6, where: `${p}.kicker`, extra: { transparency: 25 } });
+        parts.push({ text: s.title, role: 'head', size: 60, maxLines: 2, after: 6, where: `${p}.title`, extra: { color: ctx.t.title } });
+        if (ctx.lang === 'bilingual' && s.title_en) parts.push({ text: s.title_en, role: 'sub', size: 24, maxLines: 1, after: 6, where: `${p}.title_en`, extra: { transparency: 30 } });
+        if (s.subtitle) parts.push({ text: s.subtitle, role: 'body', size: 24, maxLines: 2, where: `${p}.subtitle` });
+        if (s.icon) icon(ctx, s.icon, { x: SLIDE_W / 2 - 0.7, y: 1.15, w: 1.4, h: 1.4 });
+        const top = s.icon ? 2.65 : 1.15;
+        textCard(ctx, `${p}.title`, { x: 1.6, y: top, w: SLIDE_W - 3.2, h: 6.4 - top }, parts, { plain: true, align: 'center', valign: 'middle' });
+        return;
+      }
       if (!manga && !ctx.d.corners) ctx.s.addShape(ctx.p.ShapeType.rect, { x: 0, y: 0, w: 0.45, h: 7.5, fill: { color: ctx.t.band }, line: { type: 'none' } });
       if (s.quote) {
         const markColor = contrast(ctx.t.accent, ctx.t.paper) >= 3 ? ctx.t.accent : ctx.t.title;
@@ -772,13 +844,25 @@ const LAYOUTS = {
       if (s.icon === undefined && s.image === undefined) v.fail(`${p}: needs "icon" (see --list icons) or "image" (path to a PNG/JPG)`);
       v.image(s.image, `${p}.image`);
       v.arr(s, 'points', p, 2, 5).forEach((pt, i) => v.item(pt, `${p}.points[${i}]`));
-      if (s.numbered !== undefined && typeof s.numbered !== 'boolean') v.fail(`${p}.numbered: must be true or false`);
+      v.bool(s, 'numbered', p);
     },
     render(ctx, s, p) {
-      if (s.image) picture(ctx, s.image, { x: 0.7, y: 1.0, w: 4.6, h: 5.5 });
-      else icon(ctx, s.icon, { x: 1.0, y: 1.85, w: 3.8, h: 3.8 });
       const X = 5.75;
       const W = 6.8;
+      if (ctx.d.titleAlign === 'center') {
+        // title across the top (like every other slide in this look), picture left, points right
+        const bi = ctx.lang === 'bilingual' && s.title_en;
+        title(ctx, `${p}.title`, s.title, 0.8, 11.75, bi);
+        const top = bi ? 2.0 : 1.7;
+        if (s.image) picture(ctx, s.image, { x: 0.9, y: top, w: 4.4, h: 6.8 - top });
+        else icon(ctx, s.icon, { x: 1.55, y: (top + 6.8) / 2 - 1.5, w: 3.0, h: 3.0 });
+        const pts = s.points.map((pt, i) => ({ text: s.numbered ? `${i + 1}. ${pt}` : pt, role: 'body', size: 24, bullet: !s.numbered, maxLines: 2, after: 8, where: `${p}.points[${i}]` }));
+        const h = Math.min(6.8 - top, estH(ctx, pts, W) + 0.2);
+        textCard(ctx, `${p}.points`, { x: X, y: (top + 6.8) / 2 - h / 2, w: W, h }, pts, { plain: true });
+        return;
+      }
+      if (s.image) picture(ctx, s.image, { x: 0.7, y: 1.0, w: 4.6, h: 5.5 });
+      else icon(ctx, s.icon, { x: 1.0, y: 1.85, w: 3.8, h: 3.8 });
       const parts = [{ text: s.title, role: 'head', size: 38, maxLines: 2, after: 8, where: `${p}.title`,
         extra: { color: ctx.t.title, ...(ctx.d.titleStyle === 'marker' ? { highlight: ctx.t.highlight } : {}) } }];
       if (ctx.lang === 'bilingual' && s.title_en) parts.push({ text: s.title_en, role: 'sub', size: 20, maxLines: 1, after: 8, where: `${p}.title_en`, extra: { transparency: 30 } });
@@ -788,13 +872,16 @@ const LAYOUTS = {
     },
   },
 
-  // 2-4 cards, each with an icon, a heading and one short line (row of 2-3, or a 2x2 grid for 4).
+  // 2-6 parts, each with an icon, a heading and an optional short line. Rows: 2-3 = one row, 4 = 2+2,
+  // 5 = 3+2, 6 = 3+3; decor.cardless (academic stripes) drops the card boxes and puts heading-only
+  // items (problems, people, roles) in one row.
   'icon-cards': {
     texture: 'dotgrid',
     validate(s, p, v) {
       v.str(s, 'title', p, true);
       v.str(s, 'subtitle', p, false);
-      v.arr(s, 'cards', p, 2, 4).forEach((c, i) => {
+      v.bool(s, 'numbered', p);
+      v.arr(s, 'cards', p, 2, 6).forEach((c, i) => {
         const q = `${p}.cards[${i}]`;
         if (!c || typeof c !== 'object') return v.fail(`${q}: must be an object with icon, heading and body`);
         v.str(c, 'heading', q, true);
@@ -808,36 +895,183 @@ const LAYOUTS = {
       const W = 11.75;
       title(ctx, `${p}.title`, s.title, X, W, ctx.lang === 'bilingual' && s.title_en);
       const top = subhead(ctx, s, p);
+      const H = 6.85 - top;
       const n = s.cards.length;
-      const grid = n === 4;
-      const text = (c, q) => [
-        { text: c.heading, role: 'sub', size: 22, maxLines: 2, after: 4, where: `${q}.heading`, extra: { bold: true, color: ctx.t.title } },
-        ...(c.body ? [{ text: c.body, role: 'body', size: 18, maxLines: grid ? 3 : 4, where: `${q}.body` }] : []),
+      const rows = ctx.d.cardless && s.cards.every((c) => !c.body) ? [n] : n <= 3 ? [n] : n === 4 ? [2, 2] : [3, n - 3];
+      const text = (c, i, maxBody, align = {}) => [
+        { text: s.numbered ? `${i + 1}. ${c.heading}` : c.heading, role: 'sub', size: 22, maxLines: 2, after: 4, where: `${p}.cards[${i}].heading`, extra: { bold: true, color: ctx.t.title, ...align } },
+        ...(c.body ? [{ text: c.body, role: 'body', size: 18, maxLines: maxBody, where: `${p}.cards[${i}].body`, extra: align }] : []),
       ];
-      if (grid) {
-        const cw = (W - 0.4) / 2;
-        const ch = Math.min(2.2, (6.85 - top - 0.3) / 2);
-        s.cards.forEach((c, i) => {
-          const q = `${p}.cards[${i}]`;
-          const x = X + (i % 2) * (cw + 0.4);
-          const y = top + Math.floor(i / 2) * (ch + 0.3);
-          card(ctx, { x, y, w: cw, h: ch });
-          icon(ctx, c.icon, { x: x + 0.3, y: y + (ch - 1.1) / 2, w: 1.1, h: 1.1 });
-          textCard(ctx, q, { x: x + 1.65, y: y + 0.15, w: cw - 1.85, h: ch - 0.3 }, text(c, q), { plain: true, valign: 'middle' });
+      const gap = rows.length > 1 || ctx.d.cardless ? 0.3 : 0.4;
+      const cols = Math.max(...rows);
+      const cw = (W - gap * (cols - 1)) / cols;
+      const rowX = (k) => X + (W - (k * cw + (k - 1) * gap)) / 2; // a short second row is centred
+      if (ctx.d.cardless && rows.length === 1) {
+        // open row: numbered items read heading-then-icon (problem 1, 2, 3 ...), others icon-then-heading
+        const ch = (H - 0.3 * (rows.length - 1)) / rows.length;
+        const is = rows.length > 1 ? 1.05 : n > 4 ? 1.45 : 1.6;
+        let i = 0;
+        rows.forEach((k, r) => {
+          const row = s.cards.slice(i, i + k).map((c, j) => ({ c, i: i + j, parts: text(c, i + j, rows.length > 1 ? 2 : 3, { align: 'center' }) }));
+          const th = Math.min(ch - is - 0.15, Math.max(...row.map((it) => estH(ctx, it.parts, cw))) + 0.05);
+          const y = top + r * (ch + 0.3) + Math.max(0, (ch - is - 0.15 - th) / 2);
+          row.forEach((it, j) => {
+            const x = rowX(k) + j * (cw + gap);
+            icon(ctx, it.c.icon, { x: x + (cw - is) / 2, y: s.numbered ? y + th + 0.15 : y, w: is, h: is });
+            textCard(ctx, `${p}.cards[${it.i}]`, { x, y: s.numbered ? y : y + is + 0.15, w: cw, h: th }, it.parts, { plain: true, align: 'center' });
+          });
+          i += k;
         });
         return;
       }
-      const gap = 0.4;
-      const cw = (W - gap * (n - 1)) / n;
-      const textH = Math.max(...s.cards.map((c, i) => estH(ctx, text(c, `${p}.cards[${i}]`), cw - 0.5)));
-      const ch = Math.min(6.85 - top, Math.max(3.0, 1.85 + textH + 0.3));
+      if (rows.length > 1) {
+        const ch = Math.min(2.2, (H - 0.3) / 2);
+        const is = cols === 2 ? 1.1 : 0.9;
+        let i = 0;
+        rows.forEach((k, r) => {
+          for (let j = 0; j < k; j++, i++) {
+            const c = s.cards[i];
+            const x = rowX(k) + j * (cw + gap);
+            const y = top + r * (ch + 0.3);
+            if (!ctx.d.cardless) card(ctx, { x, y, w: cw, h: ch });
+            icon(ctx, c.icon, { x: x + 0.25, y: y + (ch - is) / 2, w: is, h: is });
+            textCard(ctx, `${p}.cards[${i}]`, { x: x + is + 0.45, y: y + 0.15, w: cw - is - 0.6, h: ch - 0.3 }, text(c, i, 3), { plain: true, valign: 'middle' });
+          }
+        });
+        return;
+      }
+      const textH = Math.max(...s.cards.map((c, i) => estH(ctx, text(c, i, 4), cw - 0.5)));
+      const ch = Math.min(H, Math.max(3.0, 1.85 + textH + 0.3));
       s.cards.forEach((c, i) => {
-        const q = `${p}.cards[${i}]`;
         const x = X + i * (cw + gap);
         card(ctx, { x, y: top, w: cw, h: ch });
         icon(ctx, c.icon, { x: x + 0.3, y: top + 0.3, w: 1.25, h: 1.25 });
-        textCard(ctx, q, { x: x + 0.25, y: top + 1.75, w: cw - 0.5, h: ch - 1.9 }, text(c, q), { plain: true });
+        textCard(ctx, `${p}.cards[${i}]`, { x: x + 0.25, y: top + 1.75, w: cw - 0.5, h: ch - 1.9 }, text(c, i, 4), { plain: true });
       });
+    },
+  },
+
+  // Talk outline as pills: 2-12 items, one column up to 6, then two.
+  agenda: {
+    texture: 'dotgrid',
+    validate(s, p, v) {
+      v.str(s, 'title', p, true);
+      v.str(s, 'subtitle', p, false);
+      v.bool(s, 'numbered', p);
+      v.arr(s, 'items', p, 2, 12).forEach((it, i) => v.item(it, `${p}.items[${i}]`));
+    },
+    render(ctx, s, p) {
+      const X = 0.8;
+      const W = 11.75;
+      title(ctx, `${p}.title`, s.title, X, W, ctx.lang === 'bilingual' && s.title_en);
+      const top = subhead(ctx, s, p);
+      const n = s.items.length;
+      const cols = n > 6 ? 2 : 1;
+      const per = Math.ceil(n / cols);
+      const size = 20;
+      const h = 0.66;
+      const gap = per > 5 ? 0.14 : 0.24;
+      const colW = cols === 2 ? 5.4 : 7.4;
+      const x0 = X + (W - (cols * colW + (cols - 1) * 0.6)) / 2;
+      const y0 = top + Math.max(0, (6.85 - top - (per * h + (per - 1) * gap)) / 2);
+      const fill = ctx.t.band || ctx.t.highlight;
+      s.items.forEach((it, i) => {
+        const q = `${p}.items[${i}]`;
+        const t = plain(tidy(s.numbered ? `${i + 1}. ${it}` : it));
+        fit(ctx, q, [{ text: t, role: 'sub', size, maxLines: 1 }], { w: colW, h }, 6);
+        const w = Math.min(colW, (textWidth(t, ctx.fonts.sub, size, ctx.widths, 1.35) * 1.2) / 72 + 0.6); // bold text, wider capitals
+        ctx.s.addText(t, {
+          shape: ctx.p.ShapeType.roundRect, rectRadius: h / 2, x: x0 + Math.floor(i / per) * (colW + 0.6), y: y0 + (i % per) * (h + gap), w, h,
+          margin: 6, align: 'center', valign: 'middle', fill: { color: fill }, line: ctx.t.band ? { type: 'none' } : line(ctx),
+          ...runOpts(ctx, t, 'sub', size, { color: inkOn(ctx, fill, size, q), bold: true }),
+        });
+      });
+    },
+  },
+
+  // Longer lists that must be complete (scope, objectives): 3-12 items, numbered by default, 2 columns over 6.
+  list: {
+    texture: 'ruled',
+    validate(s, p, v) {
+      v.str(s, 'title', p, true);
+      v.str(s, 'subtitle', p, false);
+      v.bool(s, 'numbered', p);
+      const items = v.arr(s, 'items', p, 3, 12);
+      items.forEach((it, i) => v.item(it, `${p}.items[${i}]`));
+      if (s.icon !== undefined && items.length > 6) v.fail(`${p}.icon: shown only on lists of up to 6 items (found ${items.length}); remove it or split the list`);
+    },
+    render(ctx, s, p) {
+      const X = 0.8;
+      const W = 11.75;
+      title(ctx, `${p}.title`, s.title, X, W, ctx.lang === 'bilingual' && s.title_en);
+      const top = subhead(ctx, s, p);
+      const n = s.items.length;
+      const cols = n > 6 ? 2 : 1;
+      const size = n > 10 ? 18 : n > 6 ? 20 : 22;
+      const num = s.numbered !== false;
+      const parts = (arr, off) => arr.map((it, j) => ({ text: num ? `${off + j + 1}. ${it}` : it, role: 'body', size, bullet: !num, maxLines: 2, after: 6, where: `${p}.items[${off + j}]` }));
+      const iconH = s.icon ? 1.4 : 0;
+      const avail = 6.85 - top - iconH;
+      const per = Math.ceil(n / cols);
+      const cw = cols === 2 ? (W - 0.5) / 2 : 9.8;
+      const groups = cols === 2 ? [parts(s.items.slice(0, per), 0), parts(s.items.slice(per), per)] : [parts(s.items, 0)];
+      const h = Math.min(avail, Math.max(...groups.map((g) => estH(ctx, g, cw))) + 0.15);
+      const y = top + (avail - h) / 2;
+      const x0 = X + (W - (cols * cw + (cols - 1) * 0.5)) / 2;
+      groups.forEach((g, k) => textCard(ctx, `${p}.items`, { x: x0 + k * (cw + 0.5), y, w: cw, h }, g, { plain: true }));
+      if (s.icon) icon(ctx, s.icon, { x: SLIDE_W / 2 - 0.6, y: y + h + 0.15, w: 1.2, h: 1.2 });
+    },
+  },
+
+  // Work plan as a Gantt table: periods across, one shaded span per row.
+  plan: {
+    texture: 'graph',
+    validate(s, p, v) {
+      v.str(s, 'title', p, true);
+      ['subtitle', 'note'].forEach((k) => v.str(s, k, p, false));
+      const per = v.arr(s, 'periods', p, 3, 12);
+      per.forEach((x, i) => v.item(x, `${p}.periods[${i}]`));
+      if (new Set(per).size !== per.length) v.fail(`${p}.periods: labels must be unique`);
+      v.arr(s, 'rows', p, 1, 8).forEach((r, i) => {
+        const q = `${p}.rows[${i}]`;
+        if (!r || typeof r !== 'object') return v.fail(`${q}: must be an object with label, from and to`);
+        v.str(r, 'label', q, true);
+        const at = (k) => (per.includes(r[k]) ? per.indexOf(r[k]) : (v.fail(`${q}.${k}: "${r[k]}" is not one of the periods (${per.join(', ')})`), -1));
+        const a = at('from');
+        const b = at('to');
+        if (a >= 0 && b >= 0 && b < a) v.fail(`${q}: "to" (${r.to}) comes before "from" (${r.from})`);
+      });
+    },
+    render(ctx, s, p) {
+      const X = 0.8;
+      const W = 11.75;
+      title(ctx, `${p}.title`, s.title, X, W, ctx.lang === 'bilingual' && s.title_en);
+      const top = subhead(ctx, s, p);
+      const k = s.periods.length;
+      const labelW = 2.6;
+      const cw = (W - labelW) / k;
+      const size = k > 9 ? 14 : 16;
+      const border = { type: 'solid', pt: 1, color: ctx.t.line || ctx.t.ink };
+      const head = ctx.t.title;
+      const on = ctx.t.band ? tint(ctx.t.band, 0.35) : ctx.t.accent;
+      const cell = (text, fill, where, role = 'body', bold = false) => ({
+        text, options: { ...runOpts(ctx, text, role, size, { color: inkOn(ctx, fill, size, where), bold }), fill: { color: fill }, border, margin: 4, valign: 'middle', align: role === 'sub' ? 'center' : 'left' },
+      });
+      const check = (t, w, max, where) => {
+        const nl = lineCount(t, ctx.fonts.body, size, w * 72 - 8, ctx.widths);
+        if (nl > max) ctx.fitErrors.push(`${where}: too long for its cell (est. ${nl} lines, max ${max}). Shorten to about ${Math.floor(([...plain(t)].length * max) / nl * 0.95)} characters.`);
+      };
+      const hdr = [cell(tidy(L(ctx)('งาน', 'Task')), head, `${p}.periods`, 'sub', true),
+        ...s.periods.map((x, i) => (check(tidy(x), cw, 1, `${p}.periods[${i}]`), cell(tidy(x), head, `${p}.periods[${i}]`, 'sub', true)))];
+      const body = s.rows.map((r, i) => {
+        const a = s.periods.indexOf(r.from);
+        const b = s.periods.indexOf(r.to);
+        check(tidy(r.label), labelW, 2, `${p}.rows[${i}].label`);
+        return [cell(tidy(r.label), ctx.t.paper, `${p}.rows[${i}]`), ...s.periods.map((_, j) => cell('', j >= a && j <= b ? on : ctx.t.paper, `${p}.rows[${i}]`))];
+      });
+      const rh = Math.min(0.75, (6.85 - top - 0.55 - (s.note ? 0.55 : 0)) / s.rows.length);
+      ctx.s.addTable([hdr, ...body], { x: X, y: top, w: W, colW: [labelW, ...Array(k).fill(cw)], rowH: [0.55, ...Array(s.rows.length).fill(rh)] });
+      if (s.note) addText(ctx, `${p}.note`, s.note, 'body', 18, { x: X, y: 6.45, w: 10.6, h: 0.5 }, { margin: 0 }, 1);
     },
   },
 
@@ -926,6 +1160,48 @@ const LAYOUTS = {
   },
 };
 
+// Cover inside the white frame (academic stripes): title, subtitle in a pill, then one column per person
+// ("จัดทำโดย" / "อาจารย์ที่ปรึกษา"), all centred.
+function framedCover(ctx, s, p, people) {
+  const X = 1.45;
+  const W = SLIDE_W - 2 * X;
+  const c = SLIDE_W / 2;
+  let y = 1.05;
+  if (s.icon) {
+    icon(ctx, s.icon, { x: c - 0.45, y, w: 0.9, h: 0.9 });
+    y += 1.0;
+  }
+  if (s.bubble) {
+    bubble(ctx, `${p}.bubble`, s.bubble, { x: c - 2.7, y, w: 5.4, h: 0.55 }, 18, 1);
+    y += 0.7;
+  }
+  const head = [{ text: s.title, role: 'head', size: 52, maxLines: 2, after: 4, where: `${p}.title`, extra: { color: ctx.t.title } }];
+  if (ctx.lang === 'bilingual' && s.title_en) head.push({ text: s.title_en, role: 'sub', size: 22, maxLines: 1, where: `${p}.title_en`, extra: { transparency: 30 } });
+  const tb = Math.max(2.95, y + 1.3);
+  textCard(ctx, `${p}.title`, { x: X, y, w: W, h: tb - y }, head, { plain: true, align: 'center', valign: 'bottom' });
+  y = tb + 0.15;
+  if (s.subtitle) {
+    const sub = [{ text: s.subtitle, role: 'sub', size: 22, maxLines: 2, where: `${p}.subtitle` }];
+    if (ctx.lang === 'bilingual' && s.subtitle_en) sub.push({ text: s.subtitle_en, role: 'body', size: 18, maxLines: 1, where: `${p}.subtitle_en` });
+    const w = Math.min(W - 1, Math.max(...sub.map((pt) => textWidth(tidy(pt.text), ctx.fonts[pt.role], pt.size, ctx.widths))) / 72 * 1.1 + 0.6);
+    const h = estH(ctx, sub, w, 12) + 0.05;
+    textCard(ctx, `${p}.subtitle`, { x: c - w / 2, y, w, h }, sub,
+      ctx.d.pill ? { fill: ctx.t.band, round: 0.22, noLine: true, shadow: false, align: 'center', valign: 'middle' } : { plain: true, align: 'center' });
+    y += h;
+  }
+  if (people.length) {
+    const py = Math.max(y + 0.3, 4.6);
+    const cw = Math.min(4.4, W / people.length);
+    people.forEach((pe, i) => textCard(ctx, `deck.meta.people[${i}]`, { x: c - (cw * people.length) / 2 + i * cw, y: py, w: cw, h: 1.0 }, [
+      { text: pe.role, role: 'head', size: 22, maxLines: 1, after: 4, where: `deck.meta.people[${i}].role`, extra: { color: ctx.t.title } },
+      { text: pe.name, role: 'body', size: 18, maxLines: 1, where: `deck.meta.people[${i}].name` },
+    ], { plain: true, align: 'center' }));
+    y = py + 1.0;
+  }
+  const rest = [ctx.meta.author, ctx.meta.date].filter(Boolean).join('  ·  ');
+  if (rest) addText(ctx, 'deck.meta', rest, 'sub', 16, { x: X, y: Math.max(y + 0.05, 5.85), w: W, h: 0.5 }, { align: 'center' }, 1);
+}
+
 // One cell of a tech-stack column: logo (bundled or user image) + name, a name chip, or a short note.
 function techTile(ctx, where, it, box) {
   const o = typeof it === 'string' ? { name: it } : it;
@@ -937,6 +1213,7 @@ function techTile(ctx, where, it, box) {
   if (o.image) picture(ctx, o.image, mark, false);
   else if (slug) ctx.s.addImage({ path: path.join(ASSETS, 'logos', `${slug}.png`), ...mark });
   else {
+    if (typeof it === 'string') ctx.warnings.push(`${where}: no logo for "${o.name}", shown as a name chip (write { "name": "${o.name}" } if that is intended, or add "logo": "<slug>" from --list logos)`);
     const t = tidy(o.name);
     const chip = { x: box.x + 0.08, y: box.y + box.h * 0.2, w: box.w - 0.16, h: box.h * 0.55 };
     fit(ctx, `${where}`, [{ text: t, role: 'sub', size: 16, maxLines: 2 }], chip, 4);
@@ -968,16 +1245,19 @@ function buildDeck(deck, styles, base = process.cwd()) {
   p.layout = 'LAYOUT_WIDE';
   p.title = tidy(deck.title || deck.slides[0].title || 'deck');
   const warnings = [];
+  const t = resolveTheme(style, themeName, deck.colors, warnings);
   const ctx = {
-    p, lang, style, t: resolveTheme(style, themeName, deck.colors, warnings), d: style.decor,
+    p, lang, style, t, d: { ...style.decor, ...(style.themes[themeName].decor || {}) },
+    em: [t.emph, t.accent].find((c) => c && contrast(c, t.paper) >= 4.5) || t.title, // **emphasis** color
     fonts: style.fonts[lang === 'en' ? 'en' : 'th'], // bilingual uses the Thai fonts: they carry Latin glyphs on one baseline
     widths: style.widths, meta: deck.meta || {}, fitErrors: [], warnings, base,
   };
   deck.slides.forEach((s, i) => {
     const layout = LAYOUTS[s.layout];
     ctx.s = p.addSlide();
+    ctx.framed = !!ctx.d.frame && !!layout.framed && layout.framed(s);
     ctx.s.background = ctx.t.texture === false ? { color: ctx.t.paper } : { path: path.join(TEX, `${themeName}-${layout.texture}.png`) };
-    if (ctx.d.corners === 'circles') corners(ctx);
+    if (ctx.d.corners) corners(ctx);
     layout.render(ctx, s, `slides[${i}]`);
     if (i > 0) pageNo(ctx, i + 1);
     if (s.notes) ctx.s.addNotes(tidy(s.notes));
@@ -1023,7 +1303,8 @@ async function main(argv) {
   report('Text fit errors — shorten the text or split the slide', res.fitErrors);
   report('Warnings', res.warnings);
   if (res.errors.length || (res.fitErrors.length && !argv.includes('--force'))) return 1;
-  await res.pptx.writeFile({ fileName: out });
+  // pptxgenjs 3.12 applies compression only for outputType STREAM (a Node buffer); writeFile stores uncompressed
+  fs.writeFileSync(out, await res.pptx.write({ outputType: 'STREAM', compression: true }));
   console.log(`OK ${deck.slides.length} slides -> ${out}`);
   return 0;
 }
@@ -1119,15 +1400,36 @@ async function selfTest() {
   for (const want of ['slides[0].icon: unknown "secure" (did you mean: shield', 'slides[1]: needs "icon"', 'slides[2].cards[0].icon: required',
     'slides[3].groups[0].items[0].logo: unknown "reactjs" (did you mean: react', 'slides[4].items[0].images[0]: file not found']) assert(v9.some((e) => e.startsWith(want)), `missing "${want}" in:\n${v9.join('\n')}`);
   assert.strictEqual(v9.length, 5, v9.join('\n'));
+  const w9 = buildDeck({ style: 'academic', slides: [{ layout: 'tech-stack', title: 'x', groups: [{ name: 'a', items: ['Typhoon', 'Go'] }, { name: 'b', items: [{ name: 'Typhoon' }] }] }] }, styles).warnings;
+  assert.deepStrictEqual(w9.map((w) => w.split(':')[0]), ['slides[0].groups[0].items[0]'], w9.join('\n'));
+
+  // 9b. M6: emphasis marks, Thai/Latin spacing across them, new fields and layouts report clear errors
+  assert.strictEqual(tidy('ใช้**GPS**ทุกวัน'), 'ใช้ **GPS** ทุกวัน');
+  const em = buildDeck({ style: 'academic', slides: [{ layout: 'list', title: 'x', items: ['ก **ข** ค', 'ง', 'จ'] }] }, styles);
+  assert.deepStrictEqual([...em.errors, ...em.fitErrors], []);
+  const emXml = await JSZip.loadAsync(await em.pptx.write({ outputType: 'STREAM', compression: true })).then((z) => z.file('ppt/slides/slide1.xml').async('string'));
+  assert(/<a:rPr[^>]*b="1"[^>]*>\s*<a:solidFill><a:srgbClr val="C62828"\/><\/a:solidFill>.*?<a:t>ข<\/a:t>/is.test(emXml), 'emphasis run must be bold in the emph color');
+  const v9b = validateDeck({ meta: { people: [{ role: 'จัดทำโดย' }] }, slides: [
+    { layout: 'plan', title: 'x', periods: ['a', 'b', 'c'], rows: [{ label: 'r', from: 'c', to: 'a' }, { label: 'r', from: 'z', to: 'a' }] },
+    { layout: 'list', title: 'x', icon: 'target', items: ['1', '2', '3', '4', '5', '6', '7'] },
+    { layout: 'agenda', title: 'x', items: ['a'] },
+    { layout: 'icon-cards', title: 'x', numbered: 'yes', cards: Array(7).fill({ icon: 'bell', heading: 'h' }) },
+  ] }, styles);
+  for (const want of ['deck.meta.people[0].name: required', 'slides[0].rows[0]: "to" (a) comes before "from" (c)', 'slides[0].rows[1].from: "z" is not one of the periods',
+    'slides[1].icon: shown only on lists of up to 6', 'slides[2].items: needs 2-12 items', 'slides[3].numbered: must be true or false', 'slides[3].cards: needs 2-6 items',
+  ]) assert(v9b.some((e) => e.startsWith(want)), `missing "${want}" in:\n${v9b.join('\n')}`);
+  assert.strictEqual(v9b.length, 7, v9b.join('\n'));
 
   // 10. every example builds clean; Thai runs carry lang + Thai font in the cs slot, never italic
   const used = new Set();
-  for (const f of fs.readdirSync(exDir).filter((n) => n.endsWith('.json'))) {
-    const deck = JSON.parse(fs.readFileSync(path.join(exDir, f), 'utf8'));
+  const runs10 = fs.readdirSync(exDir).filter((n) => n.endsWith('.json')).map((f) => [f, JSON.parse(fs.readFileSync(path.join(exDir, f), 'utf8'))]);
+  const acad = runs10.find(([f]) => f.startsWith('academic'));
+  runs10.push([`${acad[0]} (theme circles)`, { ...acad[1], theme: 'circles' }]); // academic's second look
+  for (const [f, deck] of runs10) {
     deck.slides.forEach((s) => used.add(s.layout));
     const r = buildDeck(deck, styles, exDir);
     assert.deepStrictEqual([...r.errors, ...r.fitErrors, ...r.warnings], [], `${f}:\n${[...r.errors, ...r.fitErrors, ...r.warnings].join('\n')}`);
-    const buf = await r.pptx.write({ outputType: 'nodebuffer' });
+    const buf = await r.pptx.write({ outputType: 'STREAM', compression: true });
     // pptxgenjs embeds each image once per slide, so textures repeat; this only catches asset regressions
     assert(buf.length < 550 * 1024, `${f}: ${Math.round(buf.length / 1024)} KB, keep decks under 550 KB`);
     const zip = await JSZip.loadAsync(buf);
@@ -1144,6 +1446,7 @@ async function selfTest() {
       }
     }
     assert.strictEqual(/outerShdw/.test(all), st.decor.hardShadow > 0, `${f}: shadows must follow decor.hardShadow`);
+    if (deck.slides.some((s) => JSON.stringify(s).includes('**'))) assert(!all.includes('**'), `${f}: emphasis marks left in the slides`);
     if (deck.lang === 'en') assert(!/lang="th-TH"/.test(all), `${f}: English deck has Thai-tagged runs`);
     if (deck.lang === 'bilingual') for (const s of deck.slides.filter((x) => x.title_en)) assert(all.includes(s.title_en), `${f}: missing title_en "${s.title_en}"`);
     console.log(`  example ${f}: ${deck.slides.length} slides OK`);

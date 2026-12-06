@@ -19,15 +19,16 @@ The slide is what the audience glances at; the speaker explains. Keep the slide 
 
 ## On the slide
 
-- At most 5 points; aim for one line each.
+- At most 5 points; aim for one line each. Exception: a `list` slide for scope or objectives that must be complete (up to 12).
 - Fragments, not paragraphs: start with the noun or verb that matters. "เช็คอินด้วย GPS + ภาพสด", not "ระบบของเราสามารถทำการเช็คอินโดยใช้ GPS และภาพถ่ายได้".
 - Parallel points: every point in a list has the same shape (all start with a verb, or all are nouns).
 - No emoji in text; the icon does that job.
+- Emphasis (`**คำ**`) on one or two key words per slide at most; if everything is emphasised, nothing is.
 - No exclamation marks except in `sfx` and `bubble` on `paper-manga`.
 
 ## Thai
 
-- Write numbers as Arabic digits (2569, 42%), dates as "6 ธ.ค. 2569" and years as พ.ศ. in Thai decks.
+- Write numbers as Arabic digits (2569, 42%), dates as "6 ธ.ค. 2569" (or "ธันวาคม 2569" on the cover) and years as พ.ศ. in Thai decks.
 - Keep English technical terms in English (API, GPS, Docker) rather than transliterating; the build adds the space between Thai and Latin text, so do not add or remove spaces around them yourself.
 - `ๆ` takes a space before and after ("เปล่า ๆ แล้ว").
 - No polite particles (ครับ/ค่ะ) on slides; they belong in the spoken notes, except a closing "ขอบคุณครับ/ค่ะ".
@@ -57,7 +58,7 @@ The slide is what the audience glances at; the speaker explains. Keep the slide 
 
 ## Speaker notes (`notes`)
 
-Write notes for every content slide, 2–4 sentences, in the language the speaker will talk in:
+Write notes for every slide, 2–4 sentences (one is enough on `cover` and `closing`), in the language the speaker will talk in. Notes may explain *why* a point matters, but the facts in them follow the same rule as the slides: from the user or the source, never invented.
 
 1. the point of the slide in one sentence;
 2. the example, story or number behind it (what is *not* on the slide);
@@ -70,7 +71,8 @@ Write notes for every content slide, 2–4 sentences, in the language the speake
 ## Before you build
 
 - [ ] Titles alone tell the story.
-- [ ] Every content slide has an icon, logo or image that matches its meaning.
+- [ ] Every slide with a picture slot has an icon, logo or image that matches its meaning.
 - [ ] No slide has more than 5 points; no point is a paragraph.
 - [ ] Every number has a unit and a source, or is marked as made up.
-- [ ] Every content slide has notes.
+- [ ] Every slide has notes.
+- [ ] No placeholders like "[รอระบุ]" or "TBD": ask for missing content or drop the slide.

@@ -10,9 +10,9 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 | `title` | no | text | file title; defaults to the first slide's title |
 | `lang` | no | `"th"` (default), `"en"`, `"bilingual"` | picks fonts and default labels |
 | `style` | no | `"paper-manga"` (default), `"formal"`, `"project"`, `"academic"` | the whole look |
-| `theme` | no | `paper-manga` only: `"warm-paper"` (default), `"legal-pad"`, `"manga-ink"` | other styles have one theme |
+| `theme` | no | `paper-manga`: `"warm-paper"` (default), `"legal-pad"`, `"manga-ink"` · `academic`: `"stripes"` (default), `"circles"` | `formal` and `project` have one theme |
 | `colors` | no | `{ "primary": "#1B3A6B", "accent": "#F2B705" }` | hex only; see Colors |
-| `meta` | no | `{ "author": "...", "date": "..." }` | shown on the cover |
+| `meta` | no | `{ "people": [{ "role", "name" }], "author": "...", "date": "..." }` | shown on the cover; `people` (1–3) becomes one column per person on the `academic` cover ("จัดทำโดย" / "อาจารย์ที่ปรึกษา"), one line elsewhere |
 
 ```json
 {
@@ -20,7 +20,10 @@ One JSON object. `build.js` validates every field and reports problems as `path:
   "lang": "th",
   "style": "academic",
   "colors": { "primary": "#7A0019" },
-  "meta": { "author": "ชื่อผู้นำเสนอ · อาจารย์ที่ปรึกษา ...", "date": "ธันวาคม 2569" },
+  "meta": {
+    "people": [{ "role": "จัดทำโดย", "name": "ชื่อผู้นำเสนอ" }, { "role": "อาจารย์ที่ปรึกษา", "name": "ชื่ออาจารย์" }],
+    "date": "ธันวาคม 2569"
+  },
   "slides": [ { "layout": "cover", "title": "..." } ]
 }
 ```
@@ -29,8 +32,8 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 
 | Field | Use |
 |---|---|
-| `layout` | required; one of the 13 names in `layouts.md` |
-| `notes` | speaker notes: what to say. Write them for every content slide (2–4 sentences) |
+| `layout` | required; one of the 16 names in `layouts.md` |
+| `notes` | speaker notes: what to say. Write them for every slide (2–4 sentences; one on `cover` and `closing`) |
 | `icon` | meaning icon name (`--list icons`). On `cover`, `panels3` panels, `before-after`, `closing`, `stat` (single number) and `section` it fills the picture slot; required on `focus` (unless `image`) and on each `icon-cards` card |
 | `sticker` | mood sticker (`--list stickers`): faces, burst, arrows… Shown only in styles with stickers (`paper-manga`, `project`). `icon` wins if both are set |
 | `title_en`, `subtitle_en` | `bilingual` decks: the English line under the Thai title/subtitle. Ignored in `th`/`en` decks |
@@ -39,20 +42,25 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 
 | | paper-manga | formal | project | academic |
 |---|---|---|---|---|
-| Background | paper texture | white | light grey | white + blue corner circles |
-| Titles | highlighter marker | thin underline | short accent bar | bold blue |
+| Background | paper texture | white | light grey | white + blue diagonal stripes (`stripes`) or corner circles (`circles`) |
+| Titles | highlighter marker | thin underline | short accent bar | bold navy, centred (`stripes`) or left (`circles`) |
 | Icons | line art on a colored disc | color | color | color |
 | Stickers, bubbles, bursts | yes | no | stickers only | no |
-| Cover | text + manga panel | text + color band | text + color band | centred text |
+| Cover | text + manga panel | text + color band | text + color band | centred; `stripes` adds a white frame, a pill subtitle and a column per person |
+| Icon cards | cards | cards | cards | no card boxes in `stripes` |
 
 ## Colors
 
-- `primary`: titles, bands, stamps (and the corner circles in `academic`).
-- `accent`: highlights, the last timeline node, bars in `stat`.
+- `primary`: titles, bands, stamps (and the corner stripes or circles and the pills in `academic`).
+- `accent`: highlights, the last timeline node, bars in `stat`, `**emphasis**` (`academic` stripes uses red for emphasis until you set `accent`).
 - The highlight fill is a light tint made from one of them, so it always stays readable.
 - `paper-manga` keeps its paper and ink; only the accents change (`manga-ink` stays black and white except the highlight).
 - A color too light for titles (below 4.5:1 contrast on the background) is replaced by the ink color and the build prints a warning.
 - Words like "navy and gold" are not accepted: turn them into hex yourself (`#1B3A6B`, `#F2B705`).
+
+## Emphasis
+
+Wrap a word or short phrase in `**...**` to make it bold in the emphasis color: `"เช็คอินด้วย **พิกัดตำแหน่ง** และภาพสด"`. Works in points, card text, list items and table cells; in bubbles and stickers the marks are dropped. Use it for one or two key words per slide, not whole sentences.
 
 ## Icons, logos, stickers
 
