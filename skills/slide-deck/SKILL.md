@@ -27,16 +27,19 @@ If the build prints `Missing dependency` and exits with code 2, run the command 
 
 ## Workflow
 
-### 1. Brief — ask at most 3 questions
+### 1. Brief — ask for missing preferences before outlining
 
-Ask only what you cannot infer from the request or the source document. Content the deck needs but the user did not give (for example "next month's plan" with no items) is one of the questions: never fill it with placeholders or invented items. If no one can answer (a batch run), use the defaults below, drop slides that have no content, and list your assumptions at the top of your reply.
+Check what the user already gave in their prompt or attached docs, then **ask only for the missing items** in one compact round (use `ask_question` if your environment supports it, with recommended options marked; otherwise ask a short numbered list in chat). Never invent missing content or silently guess style/theme/colors/topics when a user is available to reply.
 
-| Ask about | Default when the user does not say |
-|---|---|
-| Purpose and audience → picks the style (table below) | the style whose "Use for" matches; `paper-manga` only when the purpose is unknown |
-| Language: `th`, `en` or `bilingual` | the language of the user's message |
-| Length | 6–8 slides; about 1 slide per minute of talk |
-| Colors (a hex code, or words like "navy and gold" that you turn into hex) | the style's own colors |
+| Intake item | Ask the user about | Default (only in batch / non-interactive runs) |
+|---|---|---|
+| 1. Style & Theme | Purpose, audience, and look (`academic`: `stripes`/`circles`, `formal`, `project`, `paper-manga`: `warm-paper`/`legal-pad`/`manga-ink`) | the style whose "Use for" matches; `paper-manga` only when unknown |
+| 2. Colors | Use style defaults, or custom `primary` + `accent` (hex or color words) | the style's own colors |
+| 3. Topics, Length & Language | What topics/sections must be covered, preferred order/emphasis, target slide count, and `th` / `en` / `bilingual` | 6–8 slides in the user's message language; Situation → Complication → Resolution → next step |
+| 4. Visuals | User-supplied screenshots/files, `diagram-design` exports, or icons/logos only | icons/logos matching each slide's meaning |
+| 5. Numbers & Metrics | Which numbers to highlight (comparisons, cited formulas/rules, system/AI benchmarks, or qualitative only) | **omit internal dev counts** (tests, pages, tables, FRs, LOC); keep only comparisons, cited formulas/rules, or benchmarks with test conditions if present |
+
+Only if no user can answer (an automated/batch run), apply the defaults above, drop slides lacking content, and list your assumptions at the top of your reply.
 
 | Style | Use for | Look |
 |---|---|---|
@@ -53,7 +56,7 @@ Custom colors: `primary` recolors titles and bands, `accent` recolors highlights
 - **Existing document or notes**: pull out the points that matter to this audience; drop the rest.
 - **Ready outline**, or a topic with the points to cover: keep the user's points and order; add only a cover and a closing.
 
-Show the user one line per slide: number, layout, and the title written as the takeaway (see `references/copy-rules.md`). Wait for approval or edits.
+Show the user one line per slide: number, layout, and the title written as the takeaway (see `references/copy-rules.md`). If a slide uses `stat` or highlights key numbers, state the exact metric and its basis on that outline line so the user can drop or change it before `deck.json` is written. Wait for approval or edits.
 
 Pick layouts by what the slide must do:
 
@@ -128,6 +131,7 @@ Tell the user:
 
 - Write only `deck.json`. Layout, Thai line breaks, no-italic Thai, `th-TH` language tags, font slots and contrast are handled by the build.
 - Never invent facts or numbers. If the user wants an illustration, label it as made up in the slide note or speaker notes.
+- Never put internal engineering counts (unit test counts, DB table counts, page counts, FR/UC counts, LOC) onto slides unless the user explicitly asks for them; prefer comparisons, cited formulas/rules, or benchmark results with conditions (see `references/copy-rules.md`).
 - Use the user's real names, dates and organisation only where they gave them.
 - Images must be files the user supplied or created for this deck. Do not download images from the web into a deck.
 - Logos identify technologies the project actually uses; do not add logos for decoration.

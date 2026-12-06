@@ -10,7 +10,7 @@ Opening slide. Title as the promise of the talk.
 
 | Field | Budget |
 |---|---|
-| `title`* | ~25 (2 lines); `academic` ~40 |
+| `title`* | ~25 (2 lines); `academic` (`stripes`) ~22–25 (1 line) |
 | `subtitle` | ~45 (2 lines) |
 | `bubble` | a short tag line, ~25 ("รายงานประจำไตรมาส 4", "Final project demo") |
 | `sfx` | 1–8 chars shown big in the side panel/band ("ว้าว!", "v1.0", "ลดลง 42%"); not shown in `academic` |
@@ -34,7 +34,7 @@ One big picture that means the topic, with a title and 2–5 short points. The w
 | `points`* | 2–5 items, each ~30 for one line (max ~45) |
 | `numbered` | `true` → "1. 2. 3." instead of bullets |
 
-In `academic` (`stripes`) the title runs across the top in one line (~30), like every other slide.
+In `academic` (`stripes`) the title runs across the top in one line (~22–25 Thai chars), like every other slide.
 
 ```json
 { "layout": "focus", "icon": "warning", "title": "ปัญหาของระบบเดิม", "numbered": true,
@@ -179,7 +179,7 @@ Old way vs new way, with a proof panel.
 
 ## stat
 
-One big number, or 2–6 bars.
+One big number, or 2–6 bars. Use only for user-approved **comparisons, impact metrics, or system/AI benchmarks** (never internal dev counts like tests, pages, or DB tables). Always pair with `note` stating the source or test condition.
 
 | Field | Budget |
 |---|---|

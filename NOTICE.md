@@ -20,7 +20,7 @@ The structure and documentation style were informed by studying:
 
 - [jakubkrehel/make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) (MIT), [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT), and [Nutlope/hallmark](https://github.com/Nutlope/hallmark) (MIT) - interaction-polish principles, animation decision rules, and the Floor/Reflex/Finish gate-tier idea informed `references/interaction-craft.md` and `references/anti-slop.md` under `skills/engineering/ui-design-engineering/`. Read on 2026-11-22; no text, code, scripts, or themes were copied.
 
-- `skills/in-progress/slide-deck/` (draft) - idea sources, the pptxgenjs dependency, and the licenses of its bundled icons (Fluent Emoji, Tabler Icons) and technology logos (theSVG, per-logo licenses, CC-BY credits) are listed in that skill's own `NOTICE.md`.
+- `skills/slide-deck/` - idea sources, the pptxgenjs dependency, and the licenses of its bundled icons (Fluent Emoji, Tabler Icons) and technology logos (theSVG, per-logo licenses, CC-BY credits) are listed in that skill's own `NOTICE.md`.
 
 The UI skill synthesis was particularly informed by public descriptions and patterns from Baseline UI and Fixing Accessibility by Ibelick, Frontend Design by Anthropic, Interface Design by Dammyjay93, Impeccable and its focused modes by Paul Bakaus, plus framework, browser-testing, performance, motion, and accessibility entries cataloged by UI Skills. Full links and adaptation notes are in `skills/engineering/ui-design-engineering/references/credits.md`.
 

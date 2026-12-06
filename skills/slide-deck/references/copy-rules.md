@@ -16,6 +16,11 @@ The slide is what the audience glances at; the speaker explains. Keep the slide 
   Section titles, `cover`, `closing` and plain labels like "วัตถุประสงค์หลัก" in a progress report are fine as they are.
 - **Story order** for a topic-only request: situation → problem → what we did / propose → evidence → next step.
 - **Numbers carry units and a source** ("42% เทียบไตรมาสเดียวกันปีก่อน"). Never invent a number; if the user wants an illustration, say it is made up in `note` or `notes`.
+- **Which numbers belong on slides:** Ask the user before featuring numbers from a project or repo. By default, **do not put internal engineering inventory counts** (test counts, web pages, DB tables, FR/UC counts, commits, LOC) on slides unless the user asks for an engineering audit slide. When numbers are requested or clearly valuable, prefer three high-signal types:
+  1. **Comparison / Impact:** Before vs After, Option A vs B, or cost savings (e.g., OCR `83.33% < 85%`, cost comparison).
+  2. **Formula / Rule Credibility:** Official thresholds, scoring formulas, or cited regulations with their source (e.g., calculation tiers + citation).
+  3. **System / AI Benchmark:** Measured accuracy, latency, or evaluation score **together with dataset size and test condition** (e.g., `96.3%` across 27 real questions, GPU `6.70s`).
+- If no user-approved benchmark or comparison exists, use qualitative visuals (`focus`, `showcase`, `icon-cards`) instead of forcing a `stat` slide.
 
 ## On the slide
 

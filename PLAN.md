@@ -1,5 +1,7 @@
 # PLAN — สกิล `slide-deck` (สร้างสไลด์ .pptx ไทย/อังกฤษ หลายสไตล์)
 
+> **Revision 14 (2026-12-06):** ผู้ใช้ย้ายสกิลออกจาก draft ไปเป็น `skills/slide-deck/` (ทำผ่าน Gemini: README, `data/skills-index.json`, router `skills/productivity/SKILL.md` ที่ชี้งานสไลด์มาที่สกิลนี้) แก้ path ที่ค้างใน `NOTICE.md` และแผนนี้ · ยังเหลือทดสอบกับ agent อื่น 1 ตัว (ผู้ใช้กำลังทำ)
+>
 > **Revision 13 (2026-12-06, ผู้ใช้อนุมัติ · ทำเสร็จ):** M6 จากสไลด์ความก้าวหน้ารอบใหม่ของผู้ใช้ใน Canva (21 หน้า) — ผู้ใช้เลือกทำครบ: (1) `academic` มี 2 ธีม `stripes` (ค่าเริ่มต้น: มุมแถบเฉียงทำจาก rtTriangle ซ้อนกัน 5 ชั้นเพื่อให้สีเองใช้ได้, หัวข้อกลางสีกรมท่า, กรอบขาวขอบมนบนปก/หน้าคั่น/หน้าขอบคุณ, การ์ดไม่มีกรอบ) และ `circles` (แบบเดิม) — ธีมกำหนด `decor` ของตัวเองได้; (2) ปก: `meta.people` แยกคอลัมน์ + บรรทัดรองในเม็ดยา; (3) เลย์เอาต์ใหม่ `agenda`, `list` (3–12 ข้อ), `plan` (Gantt) → รวม 16; (4) `icon-cards` 2–6 ใบ + `numbered`; (5) `**คำ**` เน้นคำ (ตัวหนา สี `emph`; stripes = แดง) ในทุกข้อความ รวมช่องตาราง; (6) `closing` ไม่มี `steps` = หน้าขอบคุณกลางจอ; (7) เอกสารแนะนำไดอะแกรมผ่าน `diagram-design` → PNG · พบระหว่างทำ: pptxgenjs 3.12 ไม่บีบอัด zip เมื่อใช้ `writeFile` (ไฟล์ academic 14 หน้า 741 KB) จึงเขียนผ่าน `outputType: 'STREAM', compression: true` → 435 KB; ตัวอย่าง `academic.th` เขียนใหม่ 14 หน้าตามโครงของผู้ใช้ (ข้อมูลสมมติ) และ self-test build ทั้งสองธีม
 >
 > **Revision 12 (2026-12-06):** M5 ส่วนที่ทำได้ในเครื่องเสร็จ — (1) ทดสอบ trigger: 10 prompt เทียบกับ description ของ pptx / docx / google-workspace / diagram-design / dataviz / xlsx / pdf → เลือกถูก 10/10 (สร้างใหม่ → slide-deck, แก้/สรุป pptx เดิม → pptx, Google Drive → google-workspace, โปสเตอร์ → ไม่เรียก) จุดก้ำกึ่งคือ "ทำไฟล์ pptx ใหม่" จึงเติม "new .pptx files" ใน description (580 ตัวอักษร); (2) ทดสอบ workflow ด้วย agent ใหม่ที่อ่านแค่ SKILL.md 2 ตัว (Haiku: ความก้าวหน้าไทย สีเขียวเข้ม · Sonnet: pitch อังกฤษจากโน้ต สี teal/orange) → build ผ่านรอบแรกทั้งคู่ ตรวจภาพแล้วโลโก้ สี ข้อความถูก · แก้จากผลทดสอบ: ไอคอนหน้า `stat` ทับวงกลมมุมใน academic (ย้ายไปใต้ข้อความ), ชื่อเทคที่ไม่มีโลโก้ตอนนี้มี warning (เขียน `{ "name" }` ถ้าตั้งใจ), เอกสาร: ห้ามใส่ placeholder/ขาดเนื้อหาให้ถามหรือตัดหน้า, การรันแบบไม่มีคนตอบ, เลือกสไตล์ตามจุดประสงค์ก่อน default, สี 2 สีอันเข้มเป็น primary, "หัวข้อ + ประเด็นที่ให้มา" ใช้ลำดับของผู้ใช้, รูปเฉพาะเลย์เอาต์ที่มีช่องรูป, `stat.icon`, `qa`/`contact`, รูปแบบวันที่บนปก, notes ทุกหน้า, `styles/` ในรายการไฟล์ · **ยังรอผู้ใช้:** นำเข้า Canva 1 ครั้ง และลองกับ agent อื่น 1 ตัว (Codex หรือ local LLM)
@@ -27,7 +29,7 @@
 
 ## 1. Goal
 
-สกิล `skills/in-progress/slide-deck/` ที่ให้ agent ตัวใดก็ได้ (Claude Code, Antigravity/Gemini, Codex CLI, local LLM) สร้างไฟล์ `.pptx` ที่ **แก้ได้จริง** ใน PowerPoint / Google Slides / Canva โดย agent แค่เขียน `deck.json` แล้วสคริปต์ทำงานจัดวาง สไตล์ ฟอนต์ไทย และตรวจคุณภาพทั้งหมด
+สกิล `skills/slide-deck/` ที่ให้ agent ตัวใดก็ได้ (Claude Code, Antigravity/Gemini, Codex CLI, local LLM) สร้างไฟล์ `.pptx` ที่ **แก้ได้จริง** ใน PowerPoint / Google Slides / Canva โดย agent แค่เขียน `deck.json` แล้วสคริปต์ทำงานจัดวาง สไตล์ ฟอนต์ไทย และตรวจคุณภาพทั้งหมด
 
 ## 2. ข้อกำหนดที่ตกลงแล้ว
 
@@ -41,7 +43,7 @@
 | โทนสีเอง | ใส่ hex หรือบอกเป็นคำ (agent แปลงเป็น hex); `paper-manga` เปลี่ยนเฉพาะสีเน้น คงสีกระดาษ+หมึก |
 | ภาพประกอบ | คลังสติกเกอร์ในสกิล (ไม่พึ่งโมเดลสร้างภาพ) |
 | Input | แค่หัวข้อ / เอกสารหรือโน้ตเดิม / โครงที่เขียนแล้ว |
-| ตำแหน่ง | `skills/in-progress/` (ไม่ลง README จนกว่าจะ promote) |
+| ตำแหน่ง | `skills/slide-deck/` (เริ่มที่ `skills/in-progress/`; promote แล้วใน Rev 14) |
 
 ## 3. ข้อเท็จจริงที่ตรวจแล้ว (2026-12-06)
 
@@ -88,7 +90,7 @@
 ## 5. สถาปัตยกรรม
 
 ```
-skills/in-progress/slide-deck/
+skills/slide-deck/
 ├── SKILL.md                    # workflow 5 เฟส, agent-neutral, ≤ ~200 บรรทัด
 ├── package.json                # pptxgenjs 3.12.0 (pin) — dependency เดียว
 ├── package-lock.json
