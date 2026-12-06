@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - "scripts/sync_*.py"
+      - "scripts/build_release.ps1"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,36 +29,39 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install GUI and build dependencies
+      - name: Install GUI and build dependencies (locked versions)
         run: |
-          python -m pip install --upgrade pip
-          pip install ".[gui,build]"
+          python -m pip install --upgrade pip uv
+          uv sync --frozen --extra gui --extra build --extra test
 
-      - name: Verify Python syntax and headless smoke check
+      - name: Verify syntax, run tests and headless smoke check
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m py_compile scripts/sync_skills.py scripts/sync_gui.py
-          python scripts/sync_skills.py all --dry-run
-          python -c "import sys; sys.path.insert(0, 'scripts'); from PySide6.QtWidgets import QApplication; import sync_gui; app = QApplication([]); w = sync_gui.SkillSyncWindow(); assert len(w._skills) > 0; w.close()"
+          .venv\Scripts\python -m py_compile scripts/sync_skills.py scripts/sync_gui.py
+          .venv\Scripts\python scripts/sync_skills.py all --dry-run
+          .venv\Scripts\python -m pytest tests -q
 
       - name: Build Windows executable and release zip
         shell: pwsh
         run: |
-          .\scripts\build_release.ps1 -Python python
+          .\scripts\build_release.ps1 -Python .venv\Scripts\python.exe
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           generate_release_notes: true
           body: |
             ## Skill-Agents Sync (Windows Desktop App)
 
-            ดาวน์โหลด `SkillAgentsSync.exe` หรือ `SkillAgentsSync-windows-x64.zip` แล้วดับเบิลคลิกใช้งานได้ทันทีโดยไม่ต้องติดตั้ง Python หรือ `git clone`
+            **แนะนำ:** ดาวน์โหลด `SkillAgentsSync-windows-x64.zip` → คลิกขวา **แตกไฟล์ (Extract All)** → เปิด `SkillAgentsSync\SkillAgentsSync.exe` (เปิดได้ภายในไม่กี่วินาที) อย่าเปิดจากในหน้าต่าง zip โดยตรง
+
+            `SkillAgentsSync.exe` (ไฟล์เดียว) ใช้งานได้เช่นกัน แต่ต้องแตกไฟล์ภายในตัวเองทุกครั้งที่เปิด ครั้งแรกอาจช้าหลายสิบวินาทีบนเครื่องที่มีโปรแกรมแอนตี้ไวรัสสแกนอยู่
 
             - ตัวแอปจะดึงรายการ `skills/` ล่าสุดจาก GitHub (`main`) ให้อัตโนมัติ (ต้องเชื่อมต่ออินเทอร์เน็ต)
             - หาก Windows แสดงแจ้งเตือน SmartScreen (เนื่องจากยังไม่มี Code Signing Certificate) ให้กด **More info -> Run anyway**
+            - หากโปรแกรมค้างหรือพัง ไฟล์ log อยู่ที่ `%LOCALAPPDATA%\SkillAgentsSync\sync.log` (และ `crash.log`) ส่งมาให้ตรวจได้
             - สามารถตรวจสอบความถูกต้องของไฟล์ด้วย `SHA256SUMS.txt`
           files: |
             dist/release/SkillAgentsSync.exe

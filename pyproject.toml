@@ -18,6 +18,9 @@ build = [
     "pyinstaller>=6.10",
     "certifi>=2024.8",
 ]
+test = [
+    "pytest>=8",
+]
 
 [tool.setuptools]
 py-modules = []

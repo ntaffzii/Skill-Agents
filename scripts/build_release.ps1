@@ -23,7 +23,7 @@ if (-not $Python) {
 Write-Host "Using Python: $Python"
 & $Python -c "import PySide6, PyInstaller" 2>$null
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Missing PySide6 or PyInstaller in '$Python'. Install with: uv pip install --python `"$Python`" `".[gui,build]`""
+    Write-Error "Missing PySide6 or PyInstaller in '$Python'. Install with: uv sync --frozen --extra gui --extra build"
     exit 1
 }
 
@@ -36,32 +36,43 @@ if (Test-Path -LiteralPath $WorkDir) {
 New-Item -ItemType Directory -Force -Path $ReleaseDir, $WorkDir | Out-Null
 
 $AppName = "SkillAgentsSync"
-& $Python -m PyInstaller `
-    --noconfirm `
-    --clean `
-    --windowed `
-    --onefile `
-    --name $AppName `
-    --collect-data certifi `
-    --paths $ScriptsDir `
-    --distpath $ReleaseDir `
-    --workpath $WorkDir `
-    --specpath $WorkDir `
-    $EntryScript
 
-if ($LASTEXITCODE -ne 0) {
-    throw "PyInstaller build failed with exit code $LASTEXITCODE"
+# $Mode is "onedir" (folder, opens in ~1s) or "onefile" (single exe, unpacks ~100 MB to %TEMP% on every start).
+function Build-App([string]$Mode) {
+    & $Python -m PyInstaller `
+        --noconfirm `
+        --clean `
+        --windowed `
+        "--$Mode" `
+        --name $AppName `
+        --collect-data certifi `
+        --paths $ScriptsDir `
+        --distpath $ReleaseDir `
+        --workpath (Join-Path $WorkDir $Mode) `
+        --specpath (Join-Path $WorkDir $Mode) `
+        $EntryScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "PyInstaller ($Mode) failed with exit code $LASTEXITCODE"
+    }
 }
 
+# onedir first: it creates dist\release\SkillAgentsSync\ ; onefile then adds dist\release\SkillAgentsSync.exe
+Build-App "onedir"
+Build-App "onefile"
+
 $ExePath = Join-Path $ReleaseDir "$AppName.exe"
-if (-not (Test-Path -LiteralPath $ExePath)) {
-    throw "Expected output executable not found: $ExePath"
+$FolderPath = Join-Path $ReleaseDir $AppName
+foreach ($Expected in @($ExePath, (Join-Path $FolderPath "$AppName.exe"))) {
+    if (-not (Test-Path -LiteralPath $Expected)) {
+        throw "Expected output not found: $Expected"
+    }
 }
 
 $Artifacts = @($ExePath)
 if (-not $SkipZip) {
+    # Recommended download: unzip, then open SkillAgentsSync\SkillAgentsSync.exe
     $ZipPath = Join-Path $ReleaseDir "$AppName-windows-x64.zip"
-    Compress-Archive -Path $ExePath -DestinationPath $ZipPath -Force
+    Compress-Archive -Path $FolderPath -DestinationPath $ZipPath -Force
     $Artifacts += $ZipPath
 }
 
@@ -74,5 +85,6 @@ Set-Content -Path $ChecksumFile -Value $ChecksumLines -Encoding UTF8
 
 Write-Host "`nRelease artifacts created in ${ReleaseDir}:"
 Get-ChildItem -LiteralPath $ReleaseDir | ForEach-Object {
-    Write-Host "  - $($_.Name) ($([Math]::Round($_.Length / 1MB, 2)) MB)"
+    $Size = if ($_.PSIsContainer) { (Get-ChildItem -LiteralPath $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum } else { $_.Length }
+    Write-Host "  - $($_.Name) ($([Math]::Round($Size / 1MB, 2)) MB)"
 }
