@@ -1,0 +1,84 @@
+{
+  "name": "paper-manga",
+  "fonts": {
+    "th": { "head": "Sriracha", "sub": "Mali", "body": "IBM Plex Sans Thai" },
+    "en": { "head": "Patrick Hand", "sub": "Patrick Hand", "body": "IBM Plex Sans" }
+  },
+  "widths": {
+    "Sriracha": { "th": 0.554, "lat": 0.435 },
+    "Mali": { "th": 0.652, "lat": 0.487 },
+    "IBM Plex Sans Thai": { "th": 0.552, "lat": 0.435 },
+    "Patrick Hand": { "th": 0.566, "lat": 0.35 },
+    "IBM Plex Sans": { "th": 0.566, "lat": 0.435 }
+  },
+  "defaultTheme": "warm-paper",
+  "themes": {
+    "warm-paper": {
+      "paper": "fcf8ee",
+      "card": "fffdf7",
+      "ink": "1e1b18",
+      "accent": "ff7a59",
+      "highlight": "ffd84d",
+      "stamp": "d7263d",
+      "rule": "bcd3ea",
+      "margin": "e8786b",
+      "dot": "cfc6b4"
+    },
+    "legal-pad": {
+      "paper": "fff5ba",
+      "card": "fffbe0",
+      "ink": "162238",
+      "accent": "ff8a5c",
+      "highlight": "a8dcff",
+      "stamp": "d7263d",
+      "rule": "9fc3e6",
+      "margin": "e8786b",
+      "dot": "d2c27a"
+    },
+    "manga-ink": {
+      "paper": "f7f7f5",
+      "card": "ffffff",
+      "ink": "111111",
+      "accent": "cfcfcf",
+      "highlight": "e3e3e3",
+      "stamp": "111111",
+      "rule": "d6d6d6",
+      "margin": "9e9e9e",
+      "dot": "c4c4c4",
+      "colorMap": {
+        "highlight": {
+          "from": "accent",
+          "tint": 0.6
+        }
+      }
+    }
+  },
+  "colorMap": {
+    "primary": [
+      "stamp",
+      "title"
+    ],
+    "accent": [
+      "accent"
+    ],
+    "highlight": {
+      "from": "accent",
+      "tint": 0.55
+    }
+  },
+  "decor": {
+    "rotate": true,
+    "border": 2.5,
+    "hardShadow": 5,
+    "tape": true,
+    "stamp": true,
+    "halftone": true,
+    "stickers": true,
+    "bursts": true,
+    "bubbles": true,
+    "pins": true,
+    "titleStyle": "marker",
+    "coverPanel": "manga",
+    "iconSet": "line"
+  }
+}

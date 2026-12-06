@@ -1,0 +1,166 @@
+{
+  "title": "StudyBuddy: a smarter campus study planner",
+  "lang": "en",
+  "style": "project",
+  "meta": {
+    "author": "Team StudyBuddy",
+    "date": "Dec 2026"
+  },
+  "slides": [
+    {
+      "layout": "cover",
+      "bubble": "Final project demo",
+      "title": "StudyBuddy plans your week for you",
+      "subtitle": "A campus study planner that fits around your classes",
+      "sfx": "v1.0",
+      "notes": "Open with the one-line pitch, then show the live app.",
+      "sticker": "lightbulb"
+    },
+    {
+      "layout": "panels3",
+      "title": "Students lose hours planning, not studying",
+      "panels": [
+        {
+          "sfx": "01",
+          "bubble": "Too many apps",
+          "caption": "Deadlines live in five different places",
+          "sticker": "exclaim"
+        },
+        {
+          "sfx": "02",
+          "bubble": "Plans break",
+          "caption": "One schedule change ruins the whole week",
+          "sticker": "question"
+        },
+        {
+          "sfx": "03",
+          "bubble": "One clear plan",
+          "caption": "StudyBuddy merges everything and replans in seconds",
+          "sticker": "check"
+        }
+      ]
+    },
+    {
+      "layout": "cards3",
+      "title": "Three features carry the product",
+      "cards": [
+        {
+          "heading": "Auto import",
+          "body": "Pulls deadlines from the LMS and calendar in one click"
+        },
+        {
+          "heading": "Smart replan",
+          "body": "Moves study blocks when a class or shift changes"
+        },
+        {
+          "heading": "Focus mode",
+          "body": "Blocks distractions during each planned session"
+        }
+      ],
+      "note": "Built in 10 weeks with React Native and a small Python API"
+    },
+    {
+      "layout": "tech-stack",
+      "title": "Built with a small, boring stack",
+      "groups": [
+        {
+          "name": "Mobile",
+          "items": [
+            "React Native",
+            "TypeScript"
+          ]
+        },
+        {
+          "name": "Backend",
+          "items": [
+            "Python",
+            "FastAPI"
+          ]
+        },
+        {
+          "name": "Data",
+          "items": [
+            "PostgreSQL",
+            "Redis"
+          ]
+        },
+        {
+          "name": "Infra",
+          "items": [
+            "Docker",
+            "GitHub",
+            {
+              "text": "One VPS, about $12 a month"
+            }
+          ]
+        }
+      ],
+      "notes": "Say why each piece was picked: the team already knew it, and it runs on one small server."
+    },
+    {
+      "layout": "section",
+      "quote": {
+        "text": "I finally stopped rewriting my plan every Sunday night.",
+        "by": "Pilot user, 3rd-year engineering"
+      },
+      "sticker": "face-happy"
+    },
+    {
+      "layout": "before-after",
+      "title": "Pilot users planned 3x faster",
+      "before": {
+        "heading": "Before",
+        "points": [
+          "35 minutes a week spent planning",
+          "Missed 2 deadlines per term"
+        ]
+      },
+      "after": {
+        "heading": "With StudyBuddy",
+        "points": [
+          "11 minutes a week spent planning",
+          "Zero missed deadlines in the pilot"
+        ]
+      },
+      "sfx": "3x",
+      "proof": "Pilot with 40 students, Oct to Nov 2026"
+    },
+    {
+      "layout": "timeline",
+      "title": "From idea to pilot in 10 weeks",
+      "steps": [
+        {
+          "label": "Wk 1-2",
+          "text": "Interviews with 25 students"
+        },
+        {
+          "label": "Wk 3-5",
+          "text": "Prototype and LMS import"
+        },
+        {
+          "label": "Wk 6-8",
+          "text": "Smart replan engine"
+        },
+        {
+          "label": "Wk 9-10",
+          "text": "Pilot with 40 students"
+        },
+        {
+          "label": "Jan",
+          "text": "Open beta for the faculty"
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "title": "Next steps",
+      "steps": [
+        "Open beta for the whole faculty in January",
+        "Add group study rooms booking",
+        "Measure grade impact over one full term"
+      ],
+      "qa": "Questions?",
+      "contact": "team@studybuddy.example"
+    }
+  ]
+}
