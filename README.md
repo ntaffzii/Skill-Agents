@@ -33,7 +33,7 @@ Use this repo if you want an AI agent to:
 
 For users on another machine who do not want to install Python or `git clone`:
 
-1. Download `SkillAgentsSync.exe` (or `SkillAgentsSync-windows-x64.zip`) from the [GitHub Releases](https://github.com/ntaffzii/Skill-Agents/releases/latest) page.
+1. Download `SkillAgentsSync-windows-x64.zip` (recommended: right-click → Extract All, then open `SkillAgentsSync\SkillAgentsSync.exe`) or the single-file `SkillAgentsSync.exe` (unpacks itself on every start, so the first launch can be slow) from the [GitHub Releases](https://github.com/ntaffzii/Skill-Agents/releases/latest) page.
 2. Double-click to launch the **PySide6 3-View GUI**:
    - **1. ติดตั้ง & ซิงค์:** Pick skills via 2-line cards (with descriptions, sub-skill counts, and local install badges), auto-detect installed AI providers on your machine, and sync or dry-run in one click.
    - **2. คลัง Skills & คู่มือ:** Browse the skill/sub-skill tree, read formatted `SKILL.md` documentation, and inspect supporting files (`references/`, `scripts/`, `templates/`).
@@ -41,6 +41,8 @@ For users on another machine who do not want to install Python or `git clone`:
 3. When run outside a cloned repository, the app automatically fetches the latest `skills/`, `.agents/`, and `AGENTS.md` from GitHub (`main`).
 
 > **Windows SmartScreen Note:** Because the release binary is unsigned, Windows may show a SmartScreen prompt on first launch (`More info` -> `Run anyway`). You can verify integrity against `SHA256SUMS.txt` in each release.
+>
+> **If it freezes or fails:** the app writes `%LOCALAPPDATA%\SkillAgentsSync\sync.log` (and `crash.log` after a hard crash). See the troubleshooting table in [docs/SYNC_SKILLS_GUIDE.md](docs/SYNC_SKILLS_GUIDE.md).
 
 ### Option 2: Automatic Sync CLI & GUI from Repo
 
@@ -300,14 +302,14 @@ Use skill-runtime first. Route this request, improve it only if unclear, then lo
 Build the standalone Windows executable locally:
 
 ```powershell
-uv pip install --python .\.venv\Scripts\python.exe ".[gui,build]"
+uv sync --frozen --extra gui --extra build
 .\scripts\build_release.ps1
 ```
 
 Artifacts are written to `dist/release/`:
 
-- `SkillAgentsSync.exe`
-- `SkillAgentsSync-windows-x64.zip`
+- `SkillAgentsSync.exe` (single file)
+- `SkillAgentsSync-windows-x64.zip` (unpacked folder, opens faster)
 - `SHA256SUMS.txt`
 
 To trigger an automated GitHub Release via [.github/workflows/release.yml](.github/workflows/release.yml):

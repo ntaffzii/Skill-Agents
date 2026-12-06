@@ -325,6 +325,7 @@ def fetch_repo_from_github(
     dest_dir: Path | None = None,
     *,
     timeout: int = 45,
+    max_bytes: int = 200 * 1024 * 1024,
     log_cb: LogCallback | None = None,
 ) -> Path:
     """Download GitHub zip archive and safely extract skills/, .agents/, and AGENTS.md."""
@@ -337,14 +338,27 @@ def fetch_repo_from_github(
     log(f"🌐 กำลังดาวน์โหลดจาก {url} ...")
     req = urllib.request.Request(url, headers={"User-Agent": "Skill-Agents-Sync/1.0"})
     ssl_ctx = _build_ssl_context()
+    chunks: list[bytes] = []
+    total, next_log = 0, 1 << 20
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx) as resp:
-            data = resp.read()
-    except urllib.error.URLError as exc:
+            while chunk := resp.read(64 * 1024):
+                total += len(chunk)
+                if total > max_bytes:
+                    raise RuntimeError(f"ไฟล์ที่ดาวน์โหลดใหญ่เกิน {max_bytes >> 20} MB จึงหยุดการดาวน์โหลด")
+                chunks.append(chunk)
+                if total >= next_log:
+                    log(f"   ... ดาวน์โหลดแล้ว {total >> 10} KB")
+                    next_log += 1 << 20
+    except OSError as exc:  # URLError, timeouts and connection resets are all OSError
         raise RuntimeError(f"ไม่สามารถดาวน์โหลดจาก GitHub ได้: {exc}") from exc
 
     extracted_files = 0
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(b"".join(chunks)))
+    except zipfile.BadZipFile as exc:
+        raise RuntimeError("ไฟล์ที่ได้ไม่ใช่ zip (เครือข่ายหรือพร็อกซีอาจบล็อก GitHub)") from exc
+    with zf:
         for member in zf.infolist():
             if member.is_dir():
                 continue
@@ -387,6 +401,29 @@ def resolve_skill_paths(source_root: Path, skill_targets: list[str]) -> list[Pat
             raise FileNotFoundError(f"ไม่พบโฟลเดอร์ Skill: {item}")
         resolved.append(candidate)
     return resolved
+
+
+def _install_dir(src: Path, dst: Path) -> None:
+    """Copy src to dst without ever leaving dst half-written: the old copy stays if anything fails."""
+    for stale in dst.parent.glob(f".{dst.name}.tmp-*"):  # leftovers from a crashed run
+        shutil.rmtree(stale, ignore_errors=True)
+    tmp = dst.with_name(f".{dst.name}.tmp-{os.getpid()}")
+    try:
+        shutil.copytree(src, tmp, ignore=IGNORE_PATTERNS)
+        backup = None
+        if dst.exists():
+            backup = dst.with_name(f".{dst.name}.old-{os.getpid()}")
+            os.replace(dst, backup)  # fails cleanly if a file is locked; nothing is deleted yet
+        try:
+            os.replace(tmp, dst)
+        except OSError:
+            if backup is not None:
+                os.replace(backup, dst)
+            raise
+        if backup is not None:
+            shutil.rmtree(backup, ignore_errors=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def sync_skills(
@@ -434,9 +471,7 @@ def sync_skills(
                     continue
 
                 target_base.mkdir(parents=True, exist_ok=True)
-                if existed:
-                    shutil.rmtree(target_skill_dir)
-                shutil.copytree(src_path, target_skill_dir, ignore=IGNORE_PATTERNS)
+                _install_dir(src_path, target_skill_dir)
                 action = "updated" if existed else "installed"
                 note = "อัปเดตสำเร็จ" if existed else "ติดตั้งใหม่สำเร็จ"
                 result.synced.append(f"{skill_name} -> {spec.name}")

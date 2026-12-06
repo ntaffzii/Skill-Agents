@@ -39,7 +39,9 @@ skill-agents/
 
 ### 1. ดาวน์โหลดจาก GitHub Releases (สำหรับเครื่องอื่นที่ไม่มี Python / ไม่ได้ Clone)
 
-1. ไปที่หน้า **Releases** ของ GitHub repo แล้วดาวน์โหลด `SkillAgentsSync.exe` หรือ `SkillAgentsSync-windows-x64.zip`
+1. ไปที่หน้า **Releases** ของ GitHub repo แล้วดาวน์โหลด `SkillAgentsSync-windows-x64.zip` (แนะนำ) หรือ `SkillAgentsSync.exe`
+   - แบบ zip: คลิกขวา **Extract All** ก่อน แล้วเปิด `SkillAgentsSync\SkillAgentsSync.exe` (อย่าเปิดจากในหน้าต่าง zip โดยตรง)
+   - แบบ `.exe` ไฟล์เดียว: ต้องแตกไฟล์ภายในตัวเองทุกครั้งที่เปิด ครั้งแรกอาจช้าหลายสิบวินาที
 2. ดับเบิลคลิกเปิดโปรแกรม — ตัวแอปจะดึงรายการ `skills/` ล่าสุดจาก GitHub ให้อัตโนมัติ และตรวจจับ AI Apps ที่มีอยู่ในเครื่องให้ก่อน
 3. กดเลือก/ค้นหา Skills และ Providers ที่ต้องการ แล้วกดปุ่ม **ติดตั้ง** (มีปุ่ม **จำลองผล (Dry Run)** และปุ่ม **เปิดโฟลเดอร์ปลายทาง** หลังติดตั้งเสร็จ)
 
@@ -106,8 +108,22 @@ chmod +x sync.sh
 
 - **Build ในเครื่อง Windows:**
   ```powershell
-  uv pip install --python .\.venv\Scripts\python.exe ".[gui,build]"
+  uv sync --frozen --extra gui --extra build
   .\scripts\build_release.ps1
   ```
-  ผลลัพธ์จะอยู่ที่ `dist/release/SkillAgentsSync.exe`, `SkillAgentsSync-windows-x64.zip`, และ `SHA256SUMS.txt`
+  ผลลัพธ์จะอยู่ที่ `dist/release/SkillAgentsSync.exe` (ไฟล์เดียว), `SkillAgentsSync-windows-x64.zip` (โฟลเดอร์แบบ onedir เปิดเร็วกว่า), และ `SHA256SUMS.txt`
+- **รันเทสต์:** `uv sync --frozen --extra gui --extra test` แล้ว `.venv\Scripts\python -m pytest tests -q`
+
+---
+
+## แก้ปัญหา: โปรแกรมค้างหรือไม่เปิด
+
+| อาการ | สาเหตุที่พบบ่อย | วิธีแก้ |
+|---|---|---|
+| ดับเบิลคลิก `.exe` แล้วเงียบไปนานก่อนหน้าต่างจะขึ้น | แบบไฟล์เดียวต้องแตกไฟล์ ~100 MB ลง `%TEMP%` ทุกครั้ง และแอนตี้ไวรัสสแกนทุกไฟล์ | ใช้ `SkillAgentsSync-windows-x64.zip` แล้ว Extract ก่อนเปิด |
+| Windows ขึ้น SmartScreen หรือบล็อก | ไฟล์ยังไม่มี Code Signing Certificate | กด **More info → Run anyway** หรือคลิกขวาไฟล์ → Properties → Unblock |
+| หน้าต่างขึ้นแต่โหลด Skills ไม่ได้ | เน็ตบล็อก GitHub / พร็อกซี / Wi-Fi องค์กรหรือมหาวิทยาลัย | ต่อเน็ตอื่น แล้วกดปุ่มรีเฟรช |
+| ติดตั้งแล้วขึ้นข้อความผิดพลาด | ไฟล์ปลายทางถูกโปรแกรมอื่นเปิดค้างอยู่ (เช่น editor) | ปิดโปรแกรมที่ใช้โฟลเดอร์ skill นั้น แล้วลองใหม่ สกิลเดิมจะไม่ถูกลบถ้าคัดลอกไม่สำเร็จ |
+
+ไฟล์ log อยู่ที่ `%LOCALAPPDATA%\SkillAgentsSync\sync.log` และ `crash.log` (ถ้าโปรแกรมดับเอง) — แนบไฟล์นี้เมื่อแจ้งปัญหา
 - **ปล่อย Release อัตโนมัติบน GitHub:** สร้างและ push tag ที่ขึ้นต้นด้วย `v` (เช่น `git tag v1.0.0 && git push origin v1.0.0`) เพื่อให้ GitHub Actions (`.github/workflows/release.yml`) build และเผยแพร่บนหน้า Releases ให้อัตโนมัติ
