@@ -209,6 +209,7 @@ Skill-Agents/
 - `engineering/` - diagnose, TDD, code review, architecture review, UI design engineering, UX/UI design assessment
 - `research/` - news, GitHub skill research, project discovery, claim/citation integrity check, repo-tour
 - `productivity/` - handoff, prompt improvement, reports, automation, inbox triage, grill-with-docs
+- `slide-deck/` - editable 16:9 `.pptx` presentations in Thai, English, or bilingual (4 styles, 16 layouts, Thai fit-checks)
 - `project-docs-prep/` - scaffold AI-agent-ready project documentation (5 numbered specs + `AGENTS.md`, `DESIGN.md`, `CLAUDE.md`, `README.md`)
 - `obsidian/` - Markdown, Canvas, vault workflow, Notion bridge
 - `misc/` - skill and MCP tool management
