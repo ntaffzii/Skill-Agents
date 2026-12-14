@@ -1,0 +1,522 @@
+{
+ "sources": {
+  "color": {
+   "name": "Fluent Emoji (Flat)",
+   "license": "MIT",
+   "repo": "microsoft/fluentui-emoji",
+   "commit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+   "note": "color: null = no matching emoji, the line icon is drawn on a tinted disc instead"
+  },
+  "line": {
+   "name": "Tabler Icons (outline)",
+   "license": "MIT",
+   "npm": "@tabler/icons@3.55.0"
+  }
+ },
+ "icons": {
+  "warning": {
+   "th": "ปัญหา คำเตือน ความเสี่ยง อุปสรรค",
+   "en": "problem warning risk issue",
+   "color": "assets/Warning/Flat/warning_flat.svg",
+   "line": "alert-triangle"
+  },
+  "target": {
+   "th": "เป้าหมาย วัตถุประสงค์",
+   "en": "goal objective target",
+   "color": "assets/Bullseye/Flat/bullseye_flat.svg",
+   "line": "target-arrow"
+  },
+  "idea": {
+   "th": "ไอเดีย แนวคิด ทางออก",
+   "en": "idea insight solution",
+   "color": "assets/Light bulb/Flat/light_bulb_flat.svg",
+   "line": "bulb"
+  },
+  "question": {
+   "th": "คำถาม สงสัย ถามตอบ",
+   "en": "question faq ask",
+   "color": "assets/Red question mark/Flat/red_question_mark_flat.svg",
+   "line": "help-circle"
+  },
+  "check": {
+   "th": "สำเร็จ เสร็จแล้ว ผ่าน",
+   "en": "done success pass",
+   "color": "assets/Check mark button/Flat/check_mark_button_flat.svg",
+   "line": "circle-check"
+  },
+  "cross": {
+   "th": "ไม่ผ่าน ผิด ยกเลิก",
+   "en": "fail wrong cancel",
+   "color": "assets/Cross mark/Flat/cross_mark_flat.svg",
+   "line": "circle-x"
+  },
+  "stop": {
+   "th": "หยุด ห้าม ข้อจำกัด",
+   "en": "stop forbidden limit",
+   "color": "assets/Stop sign/Flat/stop_sign_flat.svg",
+   "line": "hand-stop"
+  },
+  "flag": {
+   "th": "จุดเริ่ม หมุดหมาย",
+   "en": "start marker",
+   "color": "assets/Triangular flag/Flat/triangular_flag_flat.svg",
+   "line": "flag"
+  },
+  "milestone": {
+   "th": "เสร็จสิ้น เส้นชัย เฟส",
+   "en": "milestone finish phase",
+   "color": "assets/Chequered flag/Flat/chequered_flag_flat.svg",
+   "line": "flag-check"
+  },
+  "rocket": {
+   "th": "เปิดตัว เริ่มต้น เติบโต",
+   "en": "launch start growth",
+   "color": "assets/Rocket/Flat/rocket_flat.svg",
+   "line": "rocket"
+  },
+  "trophy": {
+   "th": "รางวัล ความสำเร็จ ผลงาน",
+   "en": "award achievement",
+   "color": "assets/Trophy/Flat/trophy_flat.svg",
+   "line": "trophy"
+  },
+  "star": {
+   "th": "เด่น สำคัญ คะแนน",
+   "en": "star highlight rating",
+   "color": "assets/Star/Flat/star_flat.svg",
+   "line": "star"
+  },
+  "thumbs": {
+   "th": "ดี ชอบ เห็นด้วย อนุมัติ",
+   "en": "like approve good",
+   "color": "assets/Thumbs up/Default/Flat/thumbs_up_flat_default.svg",
+   "line": "thumb-up"
+  },
+  "fire": {
+   "th": "ร้อนแรง เร่งด่วน ยอดนิยม",
+   "en": "hot urgent trending",
+   "color": "assets/Fire/Flat/fire_flat.svg",
+   "line": "flame"
+  },
+  "speed": {
+   "th": "เร็ว ทันที พลังงาน",
+   "en": "fast instant power",
+   "color": "assets/High voltage/Flat/high_voltage_flat.svg",
+   "line": "bolt"
+  },
+  "compare": {
+   "th": "เปรียบเทียบ ยุติธรรม ชั่งน้ำหนัก",
+   "en": "compare balance fair",
+   "color": "assets/Balance scale/Flat/balance_scale_flat.svg",
+   "line": "scale"
+  },
+  "shield": {
+   "th": "ความปลอดภัย ปกป้อง",
+   "en": "security protection safe",
+   "color": "assets/Shield/Flat/shield_flat.svg",
+   "line": "shield-check"
+  },
+  "lock": {
+   "th": "ล็อก รหัสผ่าน ความลับ",
+   "en": "lock password secret",
+   "color": "assets/Locked/Flat/locked_flat.svg",
+   "line": "lock"
+  },
+  "key": {
+   "th": "กุญแจ สิทธิ์ เข้าถึง",
+   "en": "key access permission",
+   "color": "assets/Key/Flat/key_flat.svg",
+   "line": "key"
+  },
+  "fingerprint": {
+   "th": "ยืนยันตัวตน ไบโอเมตริก",
+   "en": "identity biometric auth",
+   "color": null,
+   "line": "fingerprint"
+  },
+  "privacy": {
+   "th": "ความเป็นส่วนตัว PDPA ข้อมูลส่วนบุคคล",
+   "en": "privacy pdpa personal data",
+   "color": null,
+   "line": "eye-off"
+  },
+  "database": {
+   "th": "ฐานข้อมูล เก็บข้อมูล",
+   "en": "database storage sql",
+   "color": null,
+   "line": "database"
+  },
+  "server": {
+   "th": "เซิร์ฟเวอร์ ระบบหลังบ้าน",
+   "en": "server backend",
+   "color": "assets/Desktop computer/Flat/desktop_computer_flat.svg",
+   "line": "server"
+  },
+  "cloud": {
+   "th": "คลาวด์ ออนไลน์",
+   "en": "cloud hosting",
+   "color": null,
+   "line": "cloud"
+  },
+  "code": {
+   "th": "โค้ด พัฒนา โปรแกรม",
+   "en": "code develop programming",
+   "color": null,
+   "line": "code"
+  },
+  "laptop": {
+   "th": "คอมพิวเตอร์ เว็บไซต์",
+   "en": "computer website laptop",
+   "color": "assets/Laptop/Flat/laptop_flat.svg",
+   "line": "device-laptop"
+  },
+  "phone": {
+   "th": "มือถือ แอป",
+   "en": "mobile app phone",
+   "color": "assets/Mobile phone/Flat/mobile_phone_flat.svg",
+   "line": "device-mobile"
+  },
+  "api": {
+   "th": "เชื่อมต่อ API ระบบภายนอก",
+   "en": "api integration connect",
+   "color": "assets/Electric plug/Flat/electric_plug_flat.svg",
+   "line": "plug-connected"
+  },
+  "network": {
+   "th": "เครือข่าย อินเทอร์เน็ต",
+   "en": "network internet",
+   "color": null,
+   "line": "network"
+  },
+  "gear": {
+   "th": "ตั้งค่า ระบบ กระบวนการ",
+   "en": "settings system process",
+   "color": "assets/Gear/Flat/gear_flat.svg",
+   "line": "settings"
+  },
+  "bug": {
+   "th": "บั๊ก ข้อผิดพลาด ทดสอบ",
+   "en": "bug error testing",
+   "color": "assets/Bug/Flat/bug_flat.svg",
+   "line": "bug"
+  },
+  "search": {
+   "th": "ค้นหา ตรวจสอบ",
+   "en": "search inspect review",
+   "color": "assets/Magnifying glass tilted left/Flat/magnifying_glass_tilted_left_flat.svg",
+   "line": "search"
+  },
+  "link": {
+   "th": "ลิงก์ เชื่อมโยง",
+   "en": "link connection",
+   "color": "assets/Link/Flat/link_flat.svg",
+   "line": "link"
+  },
+  "chartup": {
+   "th": "เพิ่มขึ้น เติบโต แนวโน้ม",
+   "en": "growth trend increase",
+   "color": "assets/Chart increasing/Flat/chart_increasing_flat.svg",
+   "line": "chart-line"
+  },
+  "chartbar": {
+   "th": "สถิติ ข้อมูล ผลลัพธ์",
+   "en": "statistics data results",
+   "color": "assets/Bar chart/Flat/bar_chart_flat.svg",
+   "line": "chart-bar"
+  },
+  "spreadsheet": {
+   "th": "ตาราง Excel CSV",
+   "en": "spreadsheet excel csv table",
+   "color": null,
+   "line": "table"
+  },
+  "list": {
+   "th": "รายการ คิว ลำดับงาน",
+   "en": "list queue tasks",
+   "color": null,
+   "line": "list-check"
+  },
+  "upload": {
+   "th": "อัปโหลด นำเข้า ส่งไฟล์",
+   "en": "upload import",
+   "color": null,
+   "line": "upload"
+  },
+  "download": {
+   "th": "ดาวน์โหลด ส่งออก",
+   "en": "download export",
+   "color": null,
+   "line": "download"
+  },
+  "qrcode": {
+   "th": "QR สแกน เช็คอิน",
+   "en": "qr scan checkin",
+   "color": null,
+   "line": "qrcode"
+  },
+  "robot": {
+   "th": "AI หุ่นยนต์ แชทบอท",
+   "en": "ai bot chatbot",
+   "color": "assets/Robot/Flat/robot_flat.svg",
+   "line": "robot"
+  },
+  "brain": {
+   "th": "AI ความคิด การเรียนรู้ โมเดล",
+   "en": "ai thinking ml model",
+   "color": "assets/Brain/Flat/brain_flat.svg",
+   "line": "brain"
+  },
+  "chat": {
+   "th": "แชท สนทนา ตอบคำถาม",
+   "en": "chat conversation",
+   "color": null,
+   "line": "message-chatbot"
+  },
+  "magic": {
+   "th": "อัตโนมัติ ใหม่ AI",
+   "en": "magic automatic new",
+   "color": "assets/Sparkles/Flat/sparkles_flat.svg",
+   "line": "sparkles"
+  },
+  "bell": {
+   "th": "แจ้งเตือน",
+   "en": "notification alert",
+   "color": "assets/Bell/Flat/bell_flat.svg",
+   "line": "bell"
+  },
+  "mail": {
+   "th": "อีเมล",
+   "en": "email mail",
+   "color": "assets/E-mail/Flat/e-mail_flat.svg",
+   "line": "mail"
+  },
+  "megaphone": {
+   "th": "ประกาศ ประชาสัมพันธ์",
+   "en": "announce promote",
+   "color": "assets/Megaphone/Flat/megaphone_flat.svg",
+   "line": "speakerphone"
+  },
+  "message": {
+   "th": "ข้อความ ความคิดเห็น",
+   "en": "message comment feedback",
+   "color": null,
+   "line": "message"
+  },
+  "user": {
+   "th": "ผู้ใช้ บุคคล",
+   "en": "user person",
+   "color": "assets/Bust in silhouette/Flat/bust_in_silhouette_flat.svg",
+   "line": "user"
+  },
+  "team": {
+   "th": "ทีม กลุ่ม ผู้ใช้หลายคน",
+   "en": "team group users",
+   "color": "assets/Busts in silhouette/Flat/busts_in_silhouette_flat.svg",
+   "line": "users"
+  },
+  "student": {
+   "th": "นักศึกษา นักเรียน",
+   "en": "student learner",
+   "color": "assets/Student/Default/Flat/student_flat_default.svg",
+   "line": "backpack"
+  },
+  "teacher": {
+   "th": "อาจารย์ ครู ผู้สอน",
+   "en": "teacher lecturer",
+   "color": "assets/Teacher/Default/Flat/teacher_flat_default.svg",
+   "line": "presentation"
+  },
+  "staff": {
+   "th": "เจ้าหน้าที่ สตาฟ พนักงาน",
+   "en": "staff officer employee",
+   "color": "assets/Office worker/Default/Flat/office_worker_flat_default.svg",
+   "line": "id-badge-2"
+  },
+  "handshake": {
+   "th": "ความร่วมมือ ข้อตกลง พาร์ทเนอร์",
+   "en": "partnership agreement",
+   "color": "assets/Handshake/Flat/handshake_flat.svg",
+   "line": "heart-handshake"
+  },
+  "volunteer": {
+   "th": "จิตอาสา อาสาสมัคร กิจกรรม",
+   "en": "volunteer activity",
+   "color": "assets/Raising hands/Default/Flat/raising_hands_flat_default.svg",
+   "line": "hand-love-you"
+  },
+  "document": {
+   "th": "เอกสาร รายงาน",
+   "en": "document report file",
+   "color": "assets/Page facing up/Flat/page_facing_up_flat.svg",
+   "line": "file-text"
+  },
+  "checklist": {
+   "th": "แบบฟอร์ม รายการตรวจ",
+   "en": "checklist form",
+   "color": "assets/Clipboard/Flat/clipboard_flat.svg",
+   "line": "clipboard-check"
+  },
+  "book": {
+   "th": "หนังสือ คู่มือ ระเบียบ",
+   "en": "book manual rules",
+   "color": "assets/Open book/Flat/open_book_flat.svg",
+   "line": "book"
+  },
+  "notebook": {
+   "th": "สมุดบันทึก บันทึก",
+   "en": "notebook log journal",
+   "color": "assets/Notebook/Flat/notebook_flat.svg",
+   "line": "notebook"
+  },
+  "sign": {
+   "th": "ลงนาม ลายเซ็น",
+   "en": "signature sign",
+   "color": "assets/Writing hand/Default/Flat/writing_hand_flat_default.svg",
+   "line": "signature"
+  },
+  "folder": {
+   "th": "แฟ้ม โฟลเดอร์ จัดเก็บ",
+   "en": "folder archive",
+   "color": "assets/File folder/Flat/file_folder_flat.svg",
+   "line": "folder"
+  },
+  "calculator": {
+   "th": "คำนวณ คะแนน หน่วย",
+   "en": "calculate compute",
+   "color": "assets/Abacus/Flat/abacus_flat.svg",
+   "line": "calculator"
+  },
+  "certificate": {
+   "th": "ใบรับรอง ประกาศ ระเบียบ",
+   "en": "certificate announcement",
+   "color": "assets/Scroll/Flat/scroll_flat.svg",
+   "line": "certificate"
+  },
+  "graduation": {
+   "th": "จบการศึกษา หลักสูตร มหาวิทยาลัย",
+   "en": "graduation course university",
+   "color": "assets/Graduation cap/Flat/graduation_cap_flat.svg",
+   "line": "school"
+  },
+  "institution": {
+   "th": "หน่วยงาน ราชการ มหาวิทยาลัย คณะ",
+   "en": "institution government faculty",
+   "color": "assets/Classical building/Flat/classical_building_flat.svg",
+   "line": "building-bank"
+  },
+  "building": {
+   "th": "องค์กร บริษัท สำนักงาน",
+   "en": "organization company office",
+   "color": "assets/Office building/Flat/office_building_flat.svg",
+   "line": "building"
+  },
+  "calendar": {
+   "th": "ปฏิทิน กำหนดการ วันที่",
+   "en": "calendar schedule date",
+   "color": "assets/Calendar/Flat/calendar_flat.svg",
+   "line": "calendar"
+  },
+  "clock": {
+   "th": "เวลา ชั่วโมง",
+   "en": "time hours clock",
+   "color": "assets/Alarm clock/Flat/alarm_clock_flat.svg",
+   "line": "clock"
+  },
+  "hourglass": {
+   "th": "รอ ระยะเวลา กำหนดส่ง",
+   "en": "waiting duration deadline",
+   "color": "assets/Hourglass done/Flat/hourglass_done_flat.svg",
+   "line": "hourglass"
+  },
+  "route": {
+   "th": "เส้นทาง แผน ขั้นตอน",
+   "en": "roadmap route plan",
+   "color": "assets/Motorway/Flat/motorway_flat.svg",
+   "line": "route"
+  },
+  "money": {
+   "th": "เงิน งบประมาณ ทุน",
+   "en": "money budget fund",
+   "color": "assets/Money bag/Flat/money_bag_flat.svg",
+   "line": "cash"
+  },
+  "coin": {
+   "th": "ค่าใช้จ่าย ต้นทุน",
+   "en": "cost coin price",
+   "color": "assets/Coin/Flat/coin_flat.svg",
+   "line": "coin"
+  },
+  "payment": {
+   "th": "ชำระเงิน จ่าย",
+   "en": "payment card",
+   "color": "assets/Credit card/Flat/credit_card_flat.svg",
+   "line": "credit-card"
+  },
+  "receipt": {
+   "th": "ใบเสร็จ ใบแจ้งหนี้",
+   "en": "receipt invoice",
+   "color": "assets/Receipt/Flat/receipt_flat.svg",
+   "line": "receipt"
+  },
+  "pin": {
+   "th": "ตำแหน่ง GPS สถานที่",
+   "en": "location gps place",
+   "color": "assets/Round pushpin/Flat/round_pushpin_flat.svg",
+   "line": "map-pin"
+  },
+  "map": {
+   "th": "แผนที่ พื้นที่",
+   "en": "map area",
+   "color": "assets/World map/Flat/world_map_flat.svg",
+   "line": "map"
+  },
+  "camera": {
+   "th": "กล้อง ถ่ายรูป หลักฐานภาพ",
+   "en": "camera photo evidence",
+   "color": "assets/Camera/Flat/camera_flat.svg",
+   "line": "camera"
+  },
+  "globe": {
+   "th": "เว็บ ทั่วโลก ออนไลน์",
+   "en": "web global online",
+   "color": "assets/Globe with meridians/Flat/globe_with_meridians_flat.svg",
+   "line": "world"
+  },
+  "puzzle": {
+   "th": "ส่วนประกอบ ผสาน แก้ปัญหา",
+   "en": "puzzle integration module",
+   "color": "assets/Puzzle piece/Flat/puzzle_piece_flat.svg",
+   "line": "puzzle"
+  },
+  "tools": {
+   "th": "เครื่องมือ ซ่อม พัฒนา",
+   "en": "tools maintenance build",
+   "color": "assets/Hammer and wrench/Flat/hammer_and_wrench_flat.svg",
+   "line": "tools"
+  },
+  "leaf": {
+   "th": "สิ่งแวดล้อม ยั่งยืน เริ่มเติบโต",
+   "en": "eco sustainable growth",
+   "color": "assets/Seedling/Flat/seedling_flat.svg",
+   "line": "leaf"
+  },
+  "recycle": {
+   "th": "รีไซเคิล ลดขยะ ใช้ซ้ำ",
+   "en": "recycle reuse",
+   "color": "assets/Recycling symbol/Flat/recycling_symbol_flat.svg",
+   "line": "recycle"
+  },
+  "heart": {
+   "th": "ใส่ใจ ชอบ สุขภาพ",
+   "en": "care love health",
+   "color": "assets/Red heart/Flat/red_heart_flat.svg",
+   "line": "heart"
+  },
+  "gift": {
+   "th": "ของขวัญ สิทธิประโยชน์ รางวัล",
+   "en": "gift benefit reward",
+   "color": "assets/Wrapped gift/Flat/wrapped_gift_flat.svg",
+   "line": "gift"
+  }
+ }
+}

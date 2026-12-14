@@ -1,0 +1,55 @@
+{
+  "name": "formal",
+  "fonts": {
+    "th": { "head": "Sarabun", "sub": "Sarabun", "body": "Sarabun" },
+    "en": { "head": "IBM Plex Sans", "sub": "IBM Plex Sans", "body": "IBM Plex Sans" }
+  },
+  "widths": {
+    "Sarabun": { "th": 0.558, "lat": 0.418 },
+    "IBM Plex Sans": { "th": 0.566, "lat": 0.435 }
+  },
+  "defaultTheme": "default",
+  "themes": {
+    "default": {
+      "paper": "ffffff",
+      "card": "ffffff",
+      "ink": "1f2933",
+      "accent": "1b3a6b",
+      "highlight": "eef2f8",
+      "stamp": "1b3a6b",
+      "title": "1b3a6b",
+      "band": "1b3a6b",
+      "texture": false
+    }
+  },
+  "colorMap": {
+    "primary": [
+      "title",
+      "stamp",
+      "band",
+      "accent"
+    ],
+    "accent": [
+      "accent"
+    ],
+    "highlight": {
+      "from": "primary",
+      "tint": 0.88
+    }
+  },
+  "decor": {
+    "rotate": false,
+    "border": 0.75,
+    "hardShadow": 0,
+    "tape": false,
+    "stamp": false,
+    "halftone": false,
+    "stickers": false,
+    "bursts": false,
+    "bubbles": false,
+    "pins": false,
+    "titleStyle": "underline",
+    "coverPanel": "band",
+    "iconSet": "color"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "project",
+  "fonts": {
+    "th": { "head": "Anuphan", "sub": "Anuphan", "body": "Anuphan" },
+    "en": { "head": "Space Grotesk", "sub": "Space Grotesk", "body": "IBM Plex Sans" }
+  },
+  "widths": {
+    "Anuphan": { "th": 0.54, "lat": 0.435 },
+    "Space Grotesk": { "th": 0.566, "lat": 0.474 },
+    "IBM Plex Sans": { "th": 0.566, "lat": 0.435 }
+  },
+  "defaultTheme": "default",
+  "themes": {
+    "default": {
+      "paper": "f6f7f9",
+      "card": "ffffff",
+      "ink": "111827",
+      "accent": "ff5a36",
+      "highlight": "ffe1d8",
+      "stamp": "111827",
+      "title": "111827",
+      "band": "ff5a36",
+      "texture": false
+    }
+  },
+  "colorMap": {
+    "primary": [
+      "title",
+      "stamp"
+    ],
+    "accent": [
+      "accent",
+      "band"
+    ],
+    "highlight": {
+      "from": "accent",
+      "tint": 0.8
+    }
+  },
+  "decor": {
+    "rotate": false,
+    "border": 1.5,
+    "hardShadow": 4,
+    "tape": false,
+    "stamp": false,
+    "halftone": false,
+    "stickers": true,
+    "bursts": false,
+    "bubbles": false,
+    "pins": false,
+    "titleStyle": "bar",
+    "coverPanel": "band",
+    "iconSet": "color"
+  }
+}
