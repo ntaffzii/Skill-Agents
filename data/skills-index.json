@@ -126,6 +126,24 @@
         "root":  "skills"
     },
     {
+        "id":  "nle-video-editing",
+        "category":  "in-progress",
+        "role":  "skill",
+        "tier":  "prose",
+        "path":  "skills/in-progress/nle-video-editing/SKILL.md",
+        "description":  "วางแผนและสั่งตัดต่อจริงในโปรแกรมตัดต่อเดสก์ท็อป (เน้น Adobe Premiere Pro 2026, รองรับแนวทาง DaVinci Resolve และ CapCut) ทั้งแบบสร้างไฟล์ Interchange (XML/EDL/SRT) และแบบต่อ MCP bridge อย่างปลอดภัย. Trigger on \"ตัดต่อใน Premiere Pro\", \"แก้ไทม์ไลน์ Premiere\", \"สร้าง XML เข้า Premiere\", \"ต่อ MCP Premiere Pro\", \"ตัดต่อใน DaVinci Resolve\", \"ตัดต่อใน CapCut\", \"export timeline to Premiere\", \"desktop video editor\". Do NOT use for automated Remotion/FFmpeg 9:16 affiliate ads without a desktop editor (use `thai-affiliate-video` instead).",
+        "root":  "skills"
+    },
+    {
+        "id":  "thai-affiliate-video",
+        "category":  "in-progress",
+        "role":  "skill",
+        "tier":  "prose",
+        "path":  "skills/in-progress/thai-affiliate-video/SKILL.md",
+        "description":  "สร้างและตัดต่อวิดีโอขายของ Affiliate แนวตั้ง 9:16 (TikTok Shop / Shopee Video) จากรูปสินค้าจริง ด้วย Nano Banana + Google Flow + Remotion + FFmpeg พร้อมกฎวางข้อความแบบ Minimal Floating (ฟอนต์ Kanit คลีนอ่านง่าย). Trigger on \"ทำคลิปขายของ\", \"ทำคลิป affiliate\", \"ทำคลิป TikTok Shop\", \"ทำคลิป Shopee Video\", \"ตัดต่อคลิปสินค้า 9:16\", \"เปลี่ยนฉากรูปสินค้า\", \"product video ad 9:16\". Do NOT use for editing directly inside desktop NLEs like Adobe Premiere Pro, DaVinci Resolve, or CapCut (use `nle-video-editing` instead).",
+        "root":  "skills"
+    },
+    {
         "id":  "mcp-tool-management",
         "category":  "misc",
         "role":  "skill",

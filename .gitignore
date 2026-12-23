@@ -18,5 +18,15 @@ build/
 dist/release/
 *.egg-info/
 
+# Personal voice recordings, cloned voice outputs, and local media (keep local only)
+**/my_voice*/
+**/voice_ref*/
+**/*myvoice*
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.mp4
+
 
 
