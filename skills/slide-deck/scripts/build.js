@@ -1301,6 +1301,9 @@ function buildDeck(deck, styles, base = process.cwd()) {
   deck.slides.forEach((s, i) => {
     const layout = LAYOUTS[s.layout];
     ctx.s = p.addSlide();
+    // pptxgenjs writes the full file path as alt text when none is given, which leaks the user's folders: keep the file name
+    const addImage = ctx.s.addImage.bind(ctx.s);
+    ctx.s.addImage = (o) => addImage({ altText: path.basename(o.path), ...o });
     ctx.framed = !!ctx.d.frame && !!layout.framed && layout.framed(s);
     ctx.s.background = ctx.t.texture === false ? { color: ctx.t.paper } : { path: path.join(TEX, `${themeName}-${layout.texture}.png`) };
     if (ctx.d.corners) corners(ctx);
@@ -1435,6 +1438,13 @@ async function selfTest() {
   const media = Object.keys((await JSZip.loadAsync(await own.pptx.write({ outputType: 'nodebuffer' }))).files).filter((f) => /media\/.*image/.test(f));
   assert(media.length >= 3, `character pictures missing: ${media}`);
   assert(buildDeck(chr('junior-aha', 'formal'), styles).warnings[0].includes('not shown in style'));
+
+  // 8c. no local folder path inside the built file
+  const zip = await JSZip.loadAsync(await own.pptx.write({ outputType: 'nodebuffer' }));
+  for (const f of Object.keys(zip.files).filter((n) => /\.(xml|rels)$/.test(n))) {
+    const x = await zip.files[f].async('string');
+    assert(![ROOT, ROOT.replace(/\\/g, '/')].some((r) => x.includes(r)), `local path inside ${f}`);
+  }
 
   // 9. M3b assets: every icon has its PNGs, every bundled logo has an allowed license, names resolve
   for (const [n, i] of Object.entries(ICONS)) {
