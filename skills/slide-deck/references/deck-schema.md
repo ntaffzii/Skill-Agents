@@ -6,7 +6,7 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 
 | Field | Required | Values | Notes |
 |---|---|---|---|
-| `slides` | yes | list of 1–40 slide objects | see `layouts.md` |
+| `slides` | yes | list of 1–60 slide objects | see `layouts.md` |
 | `title` | no | text | file title; defaults to the first slide's title |
 | `lang` | no | `"th"` (default), `"en"`, `"bilingual"` | picks fonts and default labels |
 | `style` | no | `"paper-manga"` (default), `"formal"`, `"project"`, `"academic"` | the whole look |
@@ -36,6 +36,7 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 | `notes` | speaker notes: what to say. Write them for every slide (2–4 sentences; one on `cover` and `closing`) |
 | `icon` | meaning icon name (`--list icons`). On `cover`, `panels3` panels, `before-after`, `closing`, `stat` (single number) and `section` it fills the picture slot; required on `focus` (unless `image`) and on each `icon-cards` card |
 | `sticker` | mood sticker (`--list stickers`): faces, burst, arrows… Shown only in styles with stickers (`paper-manga`, `project`). `icon` wins if both are set |
+| `character` | cartoon helper on the slide: a bundled name (`--list characters`) or the user's own picture. See "Characters". Shown only in `paper-manga` and `project` |
 | `title_en`, `subtitle_en` | `bilingual` decks: the English line under the Thai title/subtitle. Ignored in `th`/`en` decks |
 
 ## Styles at a glance
@@ -68,10 +69,49 @@ Wrap a word or short phrase in `**...**` to make it bold in the emphasis color: 
 node <skill>/scripts/build.js --list icons      # name  Thai keywords | English keywords
 node <skill>/scripts/build.js --list logos      # slug  Title
 node <skill>/scripts/build.js --list stickers
+node <skill>/scripts/build.js --list characters
 ```
 
 - 84 icons, one name works in every style. 13 have no fitting color emoji and are always line art on a disc: database, code, network, spreadsheet, list, upload, download, qrcode, fingerprint, privacy, cloud, chat, message.
 - 71 logos. In `tech-stack` write the name as people say it ("Next.js", "Tailwind CSS", "PostgreSQL"); it is matched to a logo automatically. A name with no logo is shown as a name chip. Force a specific logo with `{ "name": "...", "logo": "<slug>" }`.
+
+## Characters
+
+```json
+"character": "junior-think"
+"character": { "use": "images/my-hero.png", "at": "bottom-left", "h": 2.6, "effect": "sparkle" }
+```
+
+| Field | Use |
+|---|---|
+| `use`* | bundled name, or a PNG/JPG path relative to `deck.json` (transparent PNG looks best) |
+| `at` | `bottom-right` (default), `bottom-left`, `top-right`, `right` |
+| `h` | height in inches, default 2.2, at most 6 |
+| `x`, `y` | exact top-left corner in inches; overrides `at` |
+| `flip` | `true` mirrors the picture (`senior-point` points left; flipped it points right) |
+| `effect` | `sparkle`, `sweat`, `speed`, `burst` |
+
+- Bundled names are `<who>-<pose>`. Who: `senior`, `junior`, `teacher`, `buddy`, `freshman`, `artist`, `cat`, `robot`. Pose: `wave`, `point`, `thumbsup` (explains, encourages), `confused`, `think`, `aha`, `shocked` (asks, tries, gets it). `references/characters.png` shows all 56: show it to the user when they choose.
+- Keep one or two characters through the whole deck, so they read as a story.
+- One character per slide; a list of 2 is for the cover. Skip slides that are already full. Use `effect` on about 1 slide in 8, or the deck gets tiring.
+- The build does not check what the character covers. Render the deck and look; move it with `at` or `x`/`y`.
+- Any anime or cartoon the user likes works as their own picture file. Never bundle such files in this skill, and tell the user to check the rights before sharing the deck.
+
+### Make a new character
+
+Pick the first way your environment supports. In all three, use the result as a normal picture path: `"character": "images/hero-wave.png"`.
+
+1. **Recipe** (you can run Python): write a recipe, run the script, look at the PNGs, then use them.
+   ```
+   { "name": "hero", "hair": "spiky", "hair_color": "#2f6f5e", "outfit": "hoodie", "color": "#7fb3e6", "glasses": true, "poses": ["wave", "think", "aha"] }
+   python <skill>/scripts/make_character.py hero.json -o slides/images
+   ```
+   `kind`: human, cat, robot · `hair`: short, bob, long, bun, spiky, ponytail, none · `outfit`: jacket, hoodie, uniform, tshirt · `hair_color`, `color` (top), `skin`: hex · `glasses`: true/false · `poses`: any of the seven, all if left out. A list of recipes makes several characters. Needs `pip install playwright pillow` and Chromium or Microsoft Edge.
+2. **Image generation** (your environment has an image tool, or the user has one): use this prompt, one picture per pose, and keep the character description word for word so every pose matches.
+   > Chibi sticker of an original character: [hair, clothes, one signature item]. Pose and emotion: [pose]. Full body, big head, thick dark ink outline, flat colors, white sticker border, plain transparent background, no text.
+3. **The user's own file**: ask for a PNG or JPG; transparent PNG looks best.
+
+Describe an original character instead of a named one from an anime, and do not generate a likeness of a real person.
 
 ## Images (the user's own pictures)
 

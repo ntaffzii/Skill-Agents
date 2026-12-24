@@ -36,7 +36,7 @@ Check what the user already gave in their prompt or attached docs, then **ask on
 | 1. Style & Theme | Purpose, audience, and look (`academic`: `stripes`/`circles`, `formal`, `project`, `paper-manga`: `warm-paper`/`legal-pad`/`manga-ink`) | the style whose "Use for" matches; `paper-manga` only when unknown |
 | 2. Colors | Use style defaults, or custom `primary` + `accent` (hex or color words) | the style's own colors |
 | 3. Topics, Length & Language | What topics/sections must be covered, preferred order/emphasis, target slide count, and `th` / `en` / `bilingual` | 6–8 slides in the user's message language; Situation → Complication → Resolution → next step |
-| 4. Visuals | User-supplied screenshots/files, `diagram-design` exports, or icons/logos only | icons/logos matching each slide's meaning |
+| 4. Visuals | User-supplied screenshots/files, `diagram-design` exports, or icons/logos only; on `paper-manga`, also cartoon characters: 8 bundled ones (show `references/characters.png`), a new one made for the user, their own picture files, or none | icons/logos matching each slide's meaning |
 | 5. Numbers & Metrics | Which numbers to highlight (comparisons, cited formulas/rules, system/AI benchmarks, or qualitative only) | **omit internal dev counts** (tests, pages, tables, FRs, LOC); keep only comparisons, cited formulas/rules, or benchmarks with test conditions if present |
 
 Only if no user can answer (an automated/batch run), apply the defaults above, drop slides lacking content, and list your assumptions at the top of your reply.
@@ -84,6 +84,8 @@ Every content slide whose layout has a picture slot should carry one picture tha
 node <skill>/scripts/build.js --list icons
 node <skill>/scripts/build.js --list logos
 ```
+
+On `paper-manga` and `project`, a slide with free space can also carry a cartoon `character` (bundled, or the user's own picture; see "Characters" in `references/deck-schema.md`).
 
 Each icon line has Thai and English keywords, so you can search it (e.g. for "ความปลอดภัย" → `shield`).
 
@@ -148,6 +150,8 @@ Write `deck.json`, then give the user the two commands from Setup and step 4 to 
 - `references/copy-rules.md` — Thai and English slide copy, speaker notes
 - `styles/` — one JSON per look (fonts, colors, decoration); read by the build, not edited per deck
 - `examples/` — one complete deck per style
-- `assets/` — textures, stickers, icons (`icons/index.json`), logos (`logos/index.json`)
+- `assets/` — textures, stickers, characters, icons (`icons/index.json`), logos (`logos/index.json`)
+- `scripts/make_character.py` — draws a new cartoon character from a short recipe (Python)
+- `references/characters.png` — picture sheet of the bundled characters
 - `scripts/dev/` — maintainer scripts that fetch and render assets (not needed to make decks)
 - `NOTICE.md` — credits and asset licenses

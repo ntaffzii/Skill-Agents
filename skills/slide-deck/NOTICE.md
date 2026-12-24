@@ -1,6 +1,6 @@
 # Notice and credits — slide-deck
 
-The code (`scripts/`), styles, references, examples, stickers (`assets/stickers/`) and paper textures (`assets/textures/`) in this skill are original work under the repository license. Example names, IDs and documents are fictional.
+The code (`scripts/`), styles, references, examples, stickers (`assets/stickers/`), characters (`assets/characters/`) and paper textures (`assets/textures/`) in this skill are original work under the repository license. Example names, IDs and documents are fictional.
 
 ## Ideas studied (no code or text copied)
 
