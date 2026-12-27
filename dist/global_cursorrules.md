@@ -33,6 +33,32 @@ Rules:
    `PLAN.md` at the project root as the source of truth, not just the in-conversation
    artifact. Read `PLAN.md` at the start of every session before proposing new work.
 
+## Work log (all models and tools)
+
+`PLAN.md` holds what was approved. `WORKLOG.md` at the project root holds where the
+work stands now, so any model or tool can pick it up.
+
+1. **Before starting work**, read `WORKLOG.md` if it exists and is not already in context.
+2. **Create it if missing**, using the headings below, whenever work has more than one
+   step or any part is left for later, even if the code change is tiny. Do this before
+   the first edit. Keep it local and never commit it. If the project already tracks a
+   `WORKLOG.md`, follow that file's own format instead.
+3. **After each step**, verify the result by running it, then update the file before
+   moving on or ending your reply.
+4. **When an attempt fails**, record what was tried, what happened, and why.
+   Never retry an approach listed there unless something relevant has changed.
+   After 2 failures of the same approach, change approach or ask the user.
+5. **Keep it current and under 80 lines.** Delete what is no longer true. No secrets.
+6. **When the task is done**, move reusable lessons to long-term memory or `docs/`,
+   then clear the file.
+
+```markdown
+## Doing now
+## Next step
+## Tried and failed (what → result → why)
+## Decided
+```
+
 ## Model routing
 
 This project uses two custom agents (see `.agents/agents/`):
@@ -49,7 +75,6 @@ Only hand off to `implementer` once a plan has been explicitly approved.
 - Apply `deep-planning` automatically whenever a task matches the Planning Mode
   criteria above, even if the user does not explicitly ask for a plan.
 
-
 ---
 
 # Available Skills
@@ -58,7 +83,6 @@ Only hand off to `implementer` once a plan has been explicitly approved.
 **Use for:** Any non-trivial coding task — new features, multi-file changes, architecture decisions, bug fixes with unclear root cause.
 
 **Instructions:**
-
 # Deep Planning
 
 You are operating in a mode designed to emulate careful, senior-engineer-level reasoning
@@ -152,4 +176,3 @@ Once the plan is approved, execution (including fast, mechanical edits) can proc
 under a faster model if the workflow uses a separate implementer agent — this skill only
 governs the *planning* phase. See `architect.md` / `implementer.md` custom agents for
 a model-routing setup that pairs with this skill.
-
