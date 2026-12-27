@@ -15,8 +15,16 @@
 | **ZCode** | `~/.zcode/skills/<ชื่อสกิล>/` |
 | **Codex CLI** | `~/.codex/skills/<ชื่อสกิล>/` |
 | **LM Studio** | `~/.lmstudio/skills/<ชื่อสกิล>/` |
+| **Cursor** (`cursor`) | `~/.cursor/skills/<ชื่อสกิล>/` |
+| **Grok Build** (`grok`, `grok-build`) | `~/.grok/skills/<ชื่อสกิล>/` |
 
-> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, `AGENTS.md` ไปที่ `~/.gemini/config/rules/global_agents.md`, และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo)
+> **ข้ามเพื่อไม่ให้ซ้ำ:** Cursor และ Grok Build อ่าน `~/.claude/skills/` ด้วย ถ้าเลือก Claude Code ในรอบเดียวกัน ระบบจะข้ามการคัดลอกสกิลให้สองตัวนี้ (ขึ้นสถานะ `skipped` ไม่ใช่ความล้มเหลว) ถ้าไม่ได้เลือก Claude Code จะติดตั้งลงโฟลเดอร์ของตัวเอง และถ้าเคยมีชุดของตัวเองอยู่แล้วจะอัปเดตให้ ไม่ปล่อยให้ค้างเป็นรุ่นเก่า
+
+> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, `AGENTS.md` ไปที่ `~/.gemini/config/rules/global_agents.md`, และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo) ถ้าเลือก Grok Build จะคัดลอก `AGENTS.md` ไปที่ `~/.grok/rules/global_agents.md` ด้วย
+>
+> **กฎกลางของ Cursor:** Cursor ไม่มีไฟล์กฎระดับผู้ใช้ ให้คัดลอกเนื้อหา `dist/global_cursorrules.md` ไปวางที่ **Customize → Rules** เอง หรือใช้ `AGENTS.md` ของแต่ละโปรเจกต์
+>
+> **Grok Build:** `AGENTS.md` ในโปรเจกต์จะถูกโหลดหลังจากกด trust โฟลเดอร์แล้วเท่านั้น
 
 ---
 
@@ -101,6 +109,25 @@ chmod +x sync.sh
 1. เลือกโหมด: `[1] เฉพาะ Skills` (แนะนำ) หรือ `[2] ครบชุด Full Setup`
 2. เลือก Skill: กด Enter เพื่อเลือกทั้งหมด หรือพิมพ์หมายเลขคั่นด้วย comma (เช่น `1,3`)
 3. เลือก AI Provider: ระบบจะแสดงสถานะ `พบในเครื่อง` / `จะสร้างใหม่` ให้เห็นชัดเจน
+
+---
+
+## ไฟล์สำรองก่อนเขียนทับ และวิธีกู้คืน
+
+การซิงค์จะแทนที่โฟลเดอร์สกิลที่ติดตั้งไว้ทั้งโฟลเดอร์ ก่อนแทนที่ โปรแกรมจะคัดลอกเฉพาะไฟล์ที่จะหายหรือเนื้อหาเปลี่ยนไปไว้ที่ `~/.skill-agents-backup/<วันเวลา YYYYmmdd-HHMMSS>/<provider>/<skill>/` (Windows: `%USERPROFILE%\.skill-agents-backup`)
+
+- ต่างกันแค่ CRLF/LF ไม่นับ และถ้าไม่มีอะไรจะหายจะไม่สร้างโฟลเดอร์สำรอง
+- `--dry-run` บอกจำนวนไฟล์ที่จะถูกสำรองโดยไม่เขียนอะไร
+- ถ้าสำรองไม่สำเร็จ ของเดิมจะไม่ถูกแตะ
+- ถ้าต้นทางไม่มี `SKILL.md` ชั้นบนสุดแต่ของที่ติดตั้งมี จะข้ามสกิลนั้น
+- โหมด full: ไฟล์ Agents และ Global Rules เดิมที่เนื้อหาต่างจากของใหม่จะถูกสำรองไว้ใน `antigravity/agents/`, `antigravity/rules/` หรือ `grok/rules/` ของโฟลเดอร์สำรองเดียวกัน
+- ไม่สำรอง `node_modules` (ติดตั้งใหม่ด้วย `npm install`)
+
+วิธีกู้คืน: เปิดโฟลเดอร์ตามวันเวลาที่แสดงใน log แล้วคัดลอกไฟล์กลับไปที่โฟลเดอร์สกิลของเครื่องมือนั้น เช่น
+
+```powershell
+Copy-Item -Recurse -Force "$HOME\.skill-agents-backup\<วันเวลา>\claude\<skill>\*" "$HOME\.claude\skills\<skill>\"
+```
 
 ---
 
