@@ -15,8 +15,16 @@
 | **ZCode** | `~/.zcode/skills/<ชื่อสกิล>/` |
 | **Codex CLI** | `~/.codex/skills/<ชื่อสกิล>/` |
 | **LM Studio** | `~/.lmstudio/skills/<ชื่อสกิล>/` |
+| **Cursor** (`cursor`) | `~/.cursor/skills/<ชื่อสกิล>/` |
+| **Grok Build** (`grok`, `grok-build`) | `~/.grok/skills/<ชื่อสกิล>/` |
 
-> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, `AGENTS.md` ไปที่ `~/.gemini/config/rules/global_agents.md`, และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo)
+> **ข้ามเพื่อไม่ให้ซ้ำ:** Cursor และ Grok Build อ่าน `~/.claude/skills/` ด้วย ถ้าเลือก Claude Code ในรอบเดียวกัน ระบบจะข้ามการคัดลอกสกิลให้สองตัวนี้ (ขึ้นสถานะ `skipped` ไม่ใช่ความล้มเหลว) ถ้าไม่ได้เลือก Claude Code จะติดตั้งลงโฟลเดอร์ของตัวเอง และถ้าเคยมีชุดของตัวเองอยู่แล้วจะอัปเดตให้ ไม่ปล่อยให้ค้างเป็นรุ่นเก่า
+
+> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, `AGENTS.md` ไปที่ `~/.gemini/config/rules/global_agents.md`, และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo) ถ้าเลือก Grok Build จะคัดลอก `AGENTS.md` ไปที่ `~/.grok/rules/global_agents.md` ด้วย
+>
+> **กฎกลางของ Cursor:** Cursor ไม่มีไฟล์กฎระดับผู้ใช้ ให้คัดลอกเนื้อหา `dist/global_cursorrules.md` ไปวางที่ **Customize → Rules** เอง หรือใช้ `AGENTS.md` ของแต่ละโปรเจกต์
+>
+> **Grok Build:** `AGENTS.md` ในโปรเจกต์จะถูกโหลดหลังจากกด trust โฟลเดอร์แล้วเท่านั้น
 
 ---
 

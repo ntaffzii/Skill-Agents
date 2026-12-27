@@ -51,6 +51,7 @@ class ProviderSpec:
     short_name: str
     root_rel: tuple[str, ...]
     skills_rel: tuple[str, ...]
+    reads_claude_skills: bool = False  # tool also loads ~/.claude/skills, so copying would duplicate
 
     def root_dir(self, home_dir: Path | None = None) -> Path:
         base = home_dir or get_home_dir()
@@ -69,6 +70,8 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
     ProviderSpec("5", "zcode", "ZCode", "ZCode", (".zcode",), (".zcode", "skills")),
     ProviderSpec("6", "codex", "Codex CLI", "Codex", (".codex",), (".codex", "skills")),
     ProviderSpec("7", "lmstudio", "LM Studio", "LM Studio", (".lmstudio",), (".lmstudio", "skills")),
+    ProviderSpec("8", "cursor", "Cursor", "Cursor", (".cursor",), (".cursor", "skills"), reads_claude_skills=True),
+    ProviderSpec("9", "grok", "Grok Build", "Grok", (".grok",), (".grok", "skills"), reads_claude_skills=True),
 )
 
 PROVIDERS_BY_KEY: dict[str, ProviderSpec] = {p.key: p for p in PROVIDERS}
@@ -82,6 +85,9 @@ PROVIDER_ALIASES: dict[str, str] = {
     "zcode": "5",
     "codex": "6",
     "lmstudio": "7",
+    "cursor": "8",
+    "grok": "9",
+    "grok-build": "9",
     "all": "all",
 }
 for _p in PROVIDERS:
@@ -453,6 +459,13 @@ def sync_skills(
     for src_path in skill_paths:
         skill_name = src_path.name
         log(f"\n🚀 กำลังซิงค์ Skill: [{skill_name}]" + (" (Dry Run)" if dry_run else ""))
+        # A folder left with only ignored files (e.g. after a branch switch) must not replace a good install.
+        if not any("node_modules" not in p.relative_to(src_path).parts for p in src_path.rglob("SKILL.md")):
+            note = "ข้าม: ไม่พบ SKILL.md ในโฟลเดอร์ต้นทาง (ของที่ติดตั้งไว้ไม่ถูกแตะ)"
+            result.skipped.append(skill_name)
+            result.records.append(SyncRecord(skill_name, "-", "skipped", str(src_path), note))
+            log(f"  ⚠️ {note}")
+            continue
         for key in provider_keys:
             spec = PROVIDERS_BY_KEY.get(key)
             if not spec:
@@ -460,6 +473,15 @@ def sync_skills(
             target_base = spec.skills_dir(home)
             target_skill_dir = target_base / skill_name
             existed = target_skill_dir.exists()
+            # An older own copy would shadow or duplicate Claude's, so keep updating it instead of skipping.
+            if spec.reads_claude_skills and "2" in provider_keys and not existed:
+                note = f"ข้าม: {spec.name} อ่านสกิลจาก ~/.claude/skills อยู่แล้ว"
+                result.skipped.append(f"{skill_name} -> {spec.name}")
+                result.records.append(
+                    SyncRecord(skill_name, spec.name, "skipped", str(target_skill_dir), note)
+                )
+                log(f"  ℹ️ {spec.name:<22} -> {note}")
+                continue
             try:
                 if dry_run:
                     note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
@@ -545,6 +567,20 @@ def sync_antigravity_extras(
         )
         log(f"  ℹ️ ข้าม Agents (ไม่พบโฟลเดอร์ {agents_src})")
 
+    _sync_global_rules(result, rules_src, rules_dst, "Antigravity IDE", dry_run=dry_run, log=log)
+    return result
+
+
+def _sync_global_rules(
+    result: SyncResult,
+    rules_src: Path,
+    rules_dst: Path,
+    provider_name: str,
+    *,
+    dry_run: bool,
+    log: LogCallback,
+) -> None:
+    """Copy AGENTS.md to one tool's global rules file, recording the outcome in result."""
     if rules_src.is_file():
         existed = rules_dst.exists()
         try:
@@ -552,7 +588,7 @@ def sync_antigravity_extras(
                 note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
                 log(f"  [Dry Run] Global Rules         -> {rules_dst}")
                 result.records.append(
-                    SyncRecord("rules:global_agents.md", "Antigravity IDE", "dry-run", str(rules_dst), note)
+                    SyncRecord("rules:global_agents.md", provider_name, "dry-run", str(rules_dst), note)
                 )
             else:
                 rules_dst.parent.mkdir(parents=True, exist_ok=True)
@@ -562,23 +598,21 @@ def sync_antigravity_extras(
                 action = "updated" if existed else "installed"
                 log(f"  ✅ [สำเร็จ] Global Rules         -> {rules_dst}")
                 result.records.append(
-                    SyncRecord("rules:global_agents.md", "Antigravity IDE", action, str(rules_dst), "พร้อมใช้งาน")
+                    SyncRecord("rules:global_agents.md", provider_name, action, str(rules_dst), "พร้อมใช้งาน")
                 )
             result.synced.append("rules:global_agents.md")
         except Exception as exc:
             result.failed.append(f"rules:global_agents.md: {exc}")
             result.records.append(
-                SyncRecord("rules:global_agents.md", "Antigravity IDE", "failed", str(rules_dst), str(exc))
+                SyncRecord("rules:global_agents.md", provider_name, "failed", str(rules_dst), str(exc))
             )
             log(f"  ❌ [ล้มเหลว] Global Rules: {exc}")
     else:
         result.skipped.append("AGENTS.md")
         result.records.append(
-            SyncRecord("rules:global_agents.md", "Antigravity IDE", "skipped", str(rules_dst), "ไม่พบ AGENTS.md")
+            SyncRecord("rules:global_agents.md", provider_name, "skipped", str(rules_dst), "ไม่พบ AGENTS.md")
         )
         log(f"  ℹ️ ข้าม Global Rules (ไม่พบ {rules_src})")
-
-    return result
 
 
 def build_cursor_rules(
@@ -640,7 +674,7 @@ def run_sync_pipeline(
     dry_run: bool = False,
     log_cb: LogCallback | None = None,
 ) -> SyncResult:
-    """Run skills sync and optional full Antigravity + Cursor dist setup."""
+    """Run skills sync and optional full setup (Antigravity extras, Grok rules, Cursor dist)."""
     log = log_cb or print
     combined = SyncResult()
 
@@ -673,6 +707,17 @@ def run_sync_pipeline(
                 log_cb=log,
             )
         )
+
+        if "9" in provider_keys:
+            log("\n📜 กำลังซิงค์ Grok Build Global Rules" + (" (Dry Run)" if dry_run else ""))
+            _sync_global_rules(
+                combined,
+                source_root / "AGENTS.md",
+                (home_dir or get_home_dir()) / ".grok" / "rules" / "global_agents.md",
+                "Grok Build",
+                dry_run=dry_run,
+                log=log,
+            )
 
         dist_path = build_cursor_rules(
             source_root,
@@ -740,7 +785,7 @@ def _interactive_cli(source_root: Path, dry_run: bool) -> int:
 
     print("📌 [ขั้นตอนที่ 1/3] เลือกรูปแบบการซิงค์:")
     print("   [1] เฉพาะ Skills (แนะนำ — ปลอดภัย ไม่ทับ Rules/Agents เดิม)")
-    print("   [2] ครบชุด Full Setup (Skills + Antigravity Agents/Rules + dist)")
+    print("   [2] ครบชุด Full Setup (Skills + Antigravity Agents/Rules + Grok Rules + dist)")
     mode_choice = input("\n👉 เลือกโหมด [1/2] (Enter = 1): ").strip()
     mode = "full" if mode_choice == "2" else "skills"
 
@@ -807,7 +852,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--mode",
         choices=("skills", "full"),
         default=None,
-        help="โหมด: skills (เฉพาะสกิล) หรือ full (สกิล + Antigravity agents/rules + dist)",
+        help="โหมด: skills (เฉพาะสกิล) หรือ full (สกิล + Antigravity agents/rules + Grok rules เมื่อเลือก grok + dist)",
     )
     parser.add_argument(
         "-p",
