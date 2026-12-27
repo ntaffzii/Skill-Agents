@@ -217,6 +217,7 @@ Skill-Agents/
 
 - `clarify-intent/` - asks only what your saved profile cannot answer before starting a vague task
 - `deep-planning/` - structured planning workflow before code changes
+- `diagram-design/` - architecture, flowchart, sequence, ER and more as PNG/SVG/HTML, with Mermaid, draw.io, Excalidraw and PlantUML import
 - `engineering/` - diagnose, TDD, code review, architecture review, UI design engineering, UX/UI design assessment
 - `research/` - news, GitHub skill research, project discovery, claim/citation integrity check, repo-tour
 - `productivity/` - handoff, prompt improvement, reports, automation, inbox triage, grill-with-docs
