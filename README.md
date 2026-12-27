@@ -22,7 +22,7 @@ Use this repo if you want an AI agent to:
 
 - follow reusable `SKILL.md` instructions across domain tasks (engineering, UX/UI, Thai locale, trading, research, Obsidian)
 - use workflow playbooks such as `ship-feature`, `debug-regression`, or `daily-personal-agent`
-- work across Antigravity IDE, Claude Code, OpenCode, Qwen Code, ZCode, Codex CLI, LM Studio, and local LLMs
+- work across Antigravity IDE, Claude Code, OpenCode, Qwen Code, ZCode, Codex CLI, LM Studio, Cursor, Grok Build, and local LLMs
 - sync skills, custom agents, and global rules to another machine in one click (via standalone `.exe` or cross-platform launchers)
 - route tasks to the right skill/workflow before loading context
 - keep personal automation safe with draft-only and read-only defaults
@@ -37,7 +37,7 @@ For users on another machine who do not want to install Python or `git clone`:
 2. Double-click to launch the **PySide6 3-View GUI**:
    - **1. ติดตั้ง & ซิงค์:** Pick skills via 2-line cards (with descriptions, sub-skill counts, and local install badges), auto-detect installed AI providers on your machine, and sync or dry-run in one click.
    - **2. คลัง Skills & คู่มือ:** Browse the skill/sub-skill tree, read formatted `SKILL.md` documentation, and inspect supporting files (`references/`, `scripts/`, `templates/`).
-   - **3. สถานะ & ผลลัพธ์:** Inspect an Installed Matrix across all 7 providers (double-click installed cells to open the folder) and review structured sync/dry-run results.
+   - **3. สถานะ & ผลลัพธ์:** Inspect an Installed Matrix across all 9 providers (double-click installed cells to open the folder) and review structured sync/dry-run results.
 3. When run outside a cloned repository, the app automatically fetches the latest `skills/`, `.agents/`, and `AGENTS.md` from GitHub (`main`).
 
 > **Windows SmartScreen Note:** Because the release binary is unsigned, Windows may show a SmartScreen prompt on first launch (`More info` -> `Run anyway`). You can verify integrity against `SHA256SUMS.txt` in each release.
@@ -54,7 +54,7 @@ This repo includes cross-platform sync launchers (`sync.bat`, `sync.ps1`, `sync.
 
 # Quick one-word shortcuts
 .\sync all                   # Sync all skills to all providers (safe: does not overwrite rules/agents)
-.\sync full                  # Sync all skills + Antigravity agents/rules + dist/global_cursorrules.md
+.\sync full                  # Sync all skills + Antigravity agents/rules + Grok rules + dist/global_cursorrules.md
 .\sync thai antigravity      # Sync specific skill to specific provider
 .\sync --all -p antigravity,claude --dry-run
 
@@ -81,6 +81,14 @@ Supported providers:
 | `5` | ZCode | `zcode` | `~/.zcode/skills/` |
 | `6` | Codex CLI | `codex` | `~/.codex/skills/` |
 | `7` | LM Studio | `lmstudio` | `~/.lmstudio/skills/` |
+| `8` | Cursor | `cursor` | `~/.cursor/skills/` |
+| `9` | Grok Build | `grok`, `grok-build` | `~/.grok/skills/` |
+
+Cursor and Grok Build also read `~/.claude/skills/`. When Claude Code (`2`) is selected in the same run, their skill copy is skipped to avoid duplicates, unless they already have their own copy, which is updated. Selected without Claude Code, they get their own copy.
+
+Global rules: `.\sync full` writes `~/.grok/rules/global_agents.md` when Grok Build is selected (a project's own `AGENTS.md` loads in Grok only after you trust the folder). Cursor has no user-level rules file: paste `dist/global_cursorrules.md` into Customize -> Rules, or rely on each project's `AGENTS.md`.
+
+Backups: syncing replaces an installed skill folder. Installed files that would be removed or changed are first copied to `~/.skill-agents-backup/<YYYYmmdd-HHMMSS>/<provider>/<skill>/` (a `-2`, `-3` suffix is added if that folder exists; `node_modules` is not backed up, reinstall it). To restore, copy the files from there back into the tool's skill folder. If the source has no top-level `SKILL.md` but the installed skill does, that skill is skipped. In `full` mode, an Antigravity agent file or a global rules file with different content is backed up first, under `antigravity/agents/`, `antigravity/rules/` or `grok/rules/` in the same folder.
 
 Full usage guide: [docs/SYNC_SKILLS_GUIDE.md](docs/SYNC_SKILLS_GUIDE.md)
 
@@ -211,6 +219,7 @@ Skill-Agents/
 - `engineering/` - diagnose, TDD, code review, architecture review, UI design engineering, UX/UI design assessment
 - `research/` - news, GitHub skill research, project discovery, claim/citation integrity check, repo-tour
 - `productivity/` - handoff, prompt improvement, reports, automation, inbox triage, grill-with-docs
+- `slide-deck/` - editable 16:9 `.pptx` presentations in Thai, English, or bilingual (4 styles, 16 layouts, Thai fit-checks)
 - `project-docs-prep/` - scaffold AI-agent-ready project documentation (5 numbered specs + `AGENTS.md`, `DESIGN.md`, `CLAUDE.md`, `README.md`)
 - `obsidian/` - Markdown, Canvas, vault workflow, Notion bridge
 - `misc/` - skill and MCP tool management
