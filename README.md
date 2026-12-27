@@ -88,6 +88,8 @@ Cursor and Grok Build also read `~/.claude/skills/`. When Claude Code (`2`) is s
 
 Global rules: `.\sync full` writes `~/.grok/rules/global_agents.md` when Grok Build is selected (a project's own `AGENTS.md` loads in Grok only after you trust the folder). Cursor has no user-level rules file: paste `dist/global_cursorrules.md` into Customize -> Rules, or rely on each project's `AGENTS.md`.
 
+Backups: syncing replaces an installed skill folder. Installed files that would be removed or changed are first copied to `~/.skill-agents-backup/<YYYYmmdd-HHMMSS>/<provider>/<skill>/` (a `-2`, `-3` suffix is added if that folder exists; `node_modules` is not backed up, reinstall it). To restore, copy the files from there back into the tool's skill folder. If the source has no top-level `SKILL.md` but the installed skill does, that skill is skipped. In `full` mode, an Antigravity agent file or a global rules file with different content is backed up first, under `antigravity/agents/`, `antigravity/rules/` or `grok/rules/` in the same folder.
+
 Full usage guide: [docs/SYNC_SKILLS_GUIDE.md](docs/SYNC_SKILLS_GUIDE.md)
 
 ### Manual Install

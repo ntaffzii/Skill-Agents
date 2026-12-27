@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import io
 import os
 import re
@@ -16,6 +17,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -30,6 +32,7 @@ IGNORED_NAMES = frozenset(
     {"__pycache__", ".DS_Store", "Thumbs.db", "graphify-out", ".git"}
 )
 IGNORED_SUFFIXES = (".pyc", ".pyo")
+BACKUP_DIR_NAME = ".skill-agents-backup"  # under home, outside every skills folder
 IGNORE_PATTERNS = shutil.ignore_patterns(
     "__pycache__",
     "*.pyc",
@@ -432,6 +435,65 @@ def _install_dir(src: Path, dst: Path) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _content(path: Path) -> bytes:
+    """File bytes for comparison: CRLF equals LF in text, binaries compare exactly."""
+    data = path.read_bytes()
+    return data if b"\0" in data else data.replace(b"\r\n", b"\n")
+
+
+def _would_change(new: Path, old: Path) -> bool:
+    return old.is_file() and _content(new) != _content(old)
+
+
+def _backup_file(old: Path, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(old, dest)
+
+
+def _files_at_risk(src: Path, installed: Path) -> list[Path]:
+    """Relative paths of installed files that replacing installed with src would lose or change.
+
+    node_modules and sync junk are not counted. Lookups go through the filesystem, so case-only
+    renames follow the platform's own rules.
+    """
+
+    def _fail(exc: OSError) -> None:
+        raise exc  # an unreadable folder must not be silently treated as empty
+
+    at_risk: list[Path] = []
+    if not installed.is_dir():
+        return at_risk
+    for root, dirs, filenames in os.walk(installed, onerror=_fail):
+        ignored = IGNORE_PATTERNS(root, dirs + filenames) | {"node_modules"}
+        dirs[:] = sorted(d for d in dirs if d not in ignored)
+        for fname in sorted(set(filenames) - ignored):
+            old = Path(root) / fname
+            rel = old.relative_to(installed)
+            if not (src / rel).is_file() or _content(src / rel) != _content(old):
+                at_risk.append(rel)
+    return at_risk
+
+
+def _new_backup_run_dir(home: Path, stamp: str) -> Path:
+    """Create a backup folder that no earlier run has used, even one from the same second."""
+    root = home / BACKUP_DIR_NAME
+    root.mkdir(parents=True, exist_ok=True)
+    attempt = 1
+    while True:
+        run_dir = root / (stamp if attempt == 1 else f"{stamp}-{attempt}")
+        try:
+            run_dir.mkdir()
+            return run_dir
+        except FileExistsError:
+            attempt += 1
+
+
+def _lazy_backup_run_dir(home: Path) -> Callable[[], Path]:
+    """Return a getter that creates this run's backup folder on first use only."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return functools.cache(lambda: _new_backup_run_dir(home, stamp))
+
+
 def sync_skills(
     source_root: Path,
     skill_targets: list[str] | None,
@@ -440,11 +502,13 @@ def sync_skills(
     home_dir: Path | None = None,
     dry_run: bool = False,
     log_cb: LogCallback | None = None,
+    run_dir: Callable[[], Path] | None = None,
 ) -> SyncResult:
     """Copy selected skill folders to the chosen AI provider global directories."""
     log = log_cb or print
     home = home_dir or get_home_dir()
     result = SyncResult()
+    run_dir = run_dir or _lazy_backup_run_dir(home)
 
     if not skill_targets:
         discovered = discover_skills(source_root)
@@ -482,9 +546,21 @@ def sync_skills(
                 )
                 log(f"  ℹ️ {spec.name:<22} -> {note}")
                 continue
+            # e.g. a category folder whose router SKILL.md is missing on this branch
+            if (target_skill_dir / "SKILL.md").is_file() and not (src_path / "SKILL.md").is_file():
+                note = "ข้าม: ต้นทางไม่มี SKILL.md ชั้นบนสุด แต่ของที่ติดตั้งไว้มี (ของเดิมไม่ถูกแตะ)"
+                result.skipped.append(f"{skill_name} -> {spec.name}")
+                result.records.append(
+                    SyncRecord(skill_name, spec.name, "skipped", str(target_skill_dir), note)
+                )
+                log(f"  ⚠️ {spec.name:<22} -> {note}")
+                continue
             try:
+                at_risk = _files_at_risk(src_path, target_skill_dir)
                 if dry_run:
                     note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
+                    if at_risk:
+                        note += f", จะสำรอง {len(at_risk)} ไฟล์ไว้ใน {home / BACKUP_DIR_NAME}"
                     log(f"  [Dry Run] {spec.name:<22} -> {target_skill_dir} ({note})")
                     result.synced.append(f"{skill_name} -> {spec.name}")
                     result.records.append(
@@ -492,10 +568,19 @@ def sync_skills(
                     )
                     continue
 
+                backup_note = ""
+                if at_risk:
+                    backup_dir = run_dir() / spec.slug / skill_name
+                    for rel in at_risk:
+                        _backup_file(target_skill_dir / rel, backup_dir / rel)
+                    backup_note = f"สำรอง {len(at_risk)} ไฟล์ไว้ที่ {backup_dir}"
+
                 target_base.mkdir(parents=True, exist_ok=True)
                 _install_dir(src_path, target_skill_dir)
                 action = "updated" if existed else "installed"
                 note = "อัปเดตสำเร็จ" if existed else "ติดตั้งใหม่สำเร็จ"
+                if backup_note:
+                    note += f" ({backup_note})"
                 result.synced.append(f"{skill_name} -> {spec.name}")
                 result.records.append(
                     SyncRecord(skill_name, spec.name, action, str(target_skill_dir), note)
@@ -503,6 +588,8 @@ def sync_skills(
                 if target_base not in result.touched_dirs:
                     result.touched_dirs.append(target_base)
                 log(f"  ✅ [สำเร็จ] {spec.name:<22} -> {target_skill_dir}")
+                if backup_note:
+                    log(f"     💾 {backup_note}")
             except Exception as exc:
                 result.failed.append(f"{skill_name} -> {spec.name}: {exc}")
                 result.records.append(
@@ -519,11 +606,13 @@ def sync_antigravity_extras(
     home_dir: Path | None = None,
     dry_run: bool = False,
     log_cb: LogCallback | None = None,
+    run_dir: Callable[[], Path] | None = None,
 ) -> SyncResult:
     """Copy .agents/agents/*.md and AGENTS.md to Antigravity global config."""
     log = log_cb or print
     home = home_dir or get_home_dir()
     result = SyncResult()
+    run_dir = run_dir or _lazy_backup_run_dir(home)
 
     global_config = home / ".gemini" / "config"
     agents_src = source_root / ".agents" / "agents"
@@ -537,13 +626,21 @@ def sync_antigravity_extras(
             dst_file = agents_dst / md_file.name
             existed = dst_file.exists()
             try:
+                changed = _would_change(md_file, dst_file)
                 if dry_run:
                     note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
-                    log(f"  [Dry Run] Agent {md_file.name:<18} -> {dst_file}")
+                    if changed:
+                        note += f", จะสำรองของเดิมไว้ใน {home / BACKUP_DIR_NAME}"
+                    log(f"  [Dry Run] Agent {md_file.name:<18} -> {dst_file} ({note})")
                     result.records.append(
                         SyncRecord(f"agent:{md_file.name}", "Antigravity IDE", "dry-run", str(dst_file), note)
                     )
                 else:
+                    note = "พร้อมใช้งาน"
+                    if changed:
+                        saved = run_dir() / "antigravity" / "agents" / md_file.name
+                        _backup_file(dst_file, saved)
+                        note += f" (สำรองของเดิมไว้ที่ {saved})"
                     agents_dst.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(md_file, dst_file)
                     if agents_dst not in result.touched_dirs:
@@ -551,8 +648,10 @@ def sync_antigravity_extras(
                     action = "updated" if existed else "installed"
                     log(f"  ✅ [สำเร็จ] Agent {md_file.name:<18} -> {dst_file}")
                     result.records.append(
-                        SyncRecord(f"agent:{md_file.name}", "Antigravity IDE", action, str(dst_file), "พร้อมใช้งาน")
+                        SyncRecord(f"agent:{md_file.name}", "Antigravity IDE", action, str(dst_file), note)
                     )
+                    if changed:
+                        log(f"     💾 {note}")
                 result.synced.append(f"agent:{md_file.name}")
             except Exception as exc:
                 result.failed.append(f"agent:{md_file.name}: {exc}")
@@ -567,7 +666,17 @@ def sync_antigravity_extras(
         )
         log(f"  ℹ️ ข้าม Agents (ไม่พบโฟลเดอร์ {agents_src})")
 
-    _sync_global_rules(result, rules_src, rules_dst, "Antigravity IDE", dry_run=dry_run, log=log)
+    _sync_global_rules(
+        result,
+        rules_src,
+        rules_dst,
+        "Antigravity IDE",
+        home=home,
+        backup_rel="antigravity/rules/global_agents.md",
+        run_dir=run_dir,
+        dry_run=dry_run,
+        log=log,
+    )
     return result
 
 
@@ -577,6 +686,9 @@ def _sync_global_rules(
     rules_dst: Path,
     provider_name: str,
     *,
+    home: Path,
+    backup_rel: str,
+    run_dir: Callable[[], Path],
     dry_run: bool,
     log: LogCallback,
 ) -> None:
@@ -584,13 +696,21 @@ def _sync_global_rules(
     if rules_src.is_file():
         existed = rules_dst.exists()
         try:
+            changed = _would_change(rules_src, rules_dst)
             if dry_run:
                 note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
-                log(f"  [Dry Run] Global Rules         -> {rules_dst}")
+                if changed:
+                    note += f", จะสำรองของเดิมไว้ใน {home / BACKUP_DIR_NAME}"
+                log(f"  [Dry Run] Global Rules         -> {rules_dst} ({note})")
                 result.records.append(
                     SyncRecord("rules:global_agents.md", provider_name, "dry-run", str(rules_dst), note)
                 )
             else:
+                note = "พร้อมใช้งาน"
+                if changed:
+                    saved = run_dir() / backup_rel
+                    _backup_file(rules_dst, saved)
+                    note += f" (สำรองของเดิมไว้ที่ {saved})"
                 rules_dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(rules_src, rules_dst)
                 if rules_dst.parent not in result.touched_dirs:
@@ -598,8 +718,10 @@ def _sync_global_rules(
                 action = "updated" if existed else "installed"
                 log(f"  ✅ [สำเร็จ] Global Rules         -> {rules_dst}")
                 result.records.append(
-                    SyncRecord("rules:global_agents.md", provider_name, action, str(rules_dst), "พร้อมใช้งาน")
+                    SyncRecord("rules:global_agents.md", provider_name, action, str(rules_dst), note)
                 )
+                if changed:
+                    log(f"     💾 {note}")
             result.synced.append("rules:global_agents.md")
         except Exception as exc:
             result.failed.append(f"rules:global_agents.md: {exc}")
@@ -677,6 +799,8 @@ def run_sync_pipeline(
     """Run skills sync and optional full setup (Antigravity extras, Grok rules, Cursor dist)."""
     log = log_cb or print
     combined = SyncResult()
+    home = home_dir or get_home_dir()
+    run_dir = _lazy_backup_run_dir(home)  # one backup folder per pipeline call
 
     def _merge(sub: SyncResult) -> None:
         combined.synced.extend(sub.synced)
@@ -695,6 +819,7 @@ def run_sync_pipeline(
             home_dir=home_dir,
             dry_run=dry_run,
             log_cb=log,
+            run_dir=run_dir,
         )
     )
 
@@ -705,6 +830,7 @@ def run_sync_pipeline(
                 home_dir=home_dir,
                 dry_run=dry_run,
                 log_cb=log,
+                run_dir=run_dir,
             )
         )
 
@@ -713,8 +839,11 @@ def run_sync_pipeline(
             _sync_global_rules(
                 combined,
                 source_root / "AGENTS.md",
-                (home_dir or get_home_dir()) / ".grok" / "rules" / "global_agents.md",
+                home / ".grok" / "rules" / "global_agents.md",
                 "Grok Build",
+                home=home,
+                backup_rel="grok/rules/global_agents.md",
+                run_dir=run_dir,
                 dry_run=dry_run,
                 log=log,
             )
