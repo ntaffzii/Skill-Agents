@@ -215,6 +215,7 @@ Skill-Agents/
 
 ## Skill Categories
 
+- `clarify-intent/` - asks only what your saved profile cannot answer before starting a vague task
 - `deep-planning/` - structured planning workflow before code changes
 - `engineering/` - diagnose, TDD, code review, architecture review, UI design engineering, UX/UI design assessment
 - `research/` - news, GitHub skill research, project discovery, claim/citation integrity check, repo-tour

@@ -36,6 +36,15 @@
         "root":  "Skill.md"
     },
     {
+        "id":  "clarify-intent",
+        "category":  "clarify-intent",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/clarify-intent/SKILL.md",
+        "description":  "Before starting a vague task, check the user\u0027s own profile, ask only what the profile cannot answer, lead with what the user wants most, and save new preferences (with consent) so later sessions ask less. Use when a request is vague, has several plausible readings, hides a trade-off, or uses risky words like \"clean up\", \"refactor\", \"improve\", \"make it better\", \"ทำให้ดีขึ้น\", \"จัดการให้หน่อย\", \"อยากได้ X\", \"ช่วยทำ X ให้หน่อย\" with no details. Not for clear or mechanical tasks (typo, rename, a diagnosed one-line fix), and not for long planning interviews that end in PRD/ADR docs (use grill-with-docs).",
+        "root":  "skills"
+    },
+    {
         "id":  "deep-planning",
         "category":  "deep-planning",
         "role":  "category-index",
