@@ -471,3 +471,18 @@ height = lines × size × lineSpacing
 - [x] เทสต์ทั้งหมด (รวม GUI) และ dry-run ผ่าน
 - [x] home จริงไม่ถูกแก้โดยเทสต์
 - [x] CI บน PR ผ่าน
+
+---
+
+# แผน: ปิด PR ที่เหลือ
+
+> Revision note 1 (27 ธ.ค. 2569): ทดสอบกฎ WORKLOG (PR #8) ข้าม session และข้ามเครื่องมือแล้ว พบว่าโมเดลเล็กไม่เขียน log เมื่อ commit งานไปแล้วหรือติดปัญหาก่อนเริ่มแก้ จึงเพิ่มข้อตรวจก่อนจบคำตอบ
+
+ลำดับ: #8 → #7 → #5 → #1 → #6 → #4 → `sync full` จาก `main` → release v1.1.0 (ถามผู้ใช้ก่อน)
+
+- [ ] #8 กฎ WORKLOG: ทดสอบและแก้กฎแล้ว รอ merge
+- [ ] #7 ตัวการ์ตูน: เปลี่ยนปลายทางเป็น `main` ก่อน merge
+- [ ] #5 `clarify-intent`: ย้ายไป `skills/clarify-intent/` แล้ว squash (commit แรกมีไฟล์ความชอบส่วนตัว)
+- [ ] #1 `diagram-design`: แก้ `pyproject.toml` ที่ชน แล้วย้ายไป `skills/diagram-design/`
+- [ ] #6 สกิลวิดีโอ: คงเป็นสกิลร่าง เติมคำอธิบาย PR และระบุ `faster-whisper`
+- [ ] #4 เวอร์ชัน: ใช้ 1.1.0 แทน 1.0.1 ซึ่ง release ไปแล้ว
