@@ -20,9 +20,9 @@
 
 > **ข้ามเพื่อไม่ให้ซ้ำ:** Cursor และ Grok Build อ่าน `~/.claude/skills/` ด้วย ถ้าเลือก Claude Code ในรอบเดียวกัน ระบบจะข้ามการคัดลอกสกิลให้สองตัวนี้ (ขึ้นสถานะ `skipped` ไม่ใช่ความล้มเหลว) ถ้าไม่ได้เลือก Claude Code จะติดตั้งลงโฟลเดอร์ของตัวเอง และถ้าเคยมีชุดของตัวเองอยู่แล้วจะอัปเดตให้ ไม่ปล่อยให้ค้างเป็นรุ่นเก่า
 
-> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, `AGENTS.md` ไปที่ `~/.gemini/config/rules/global_agents.md`, และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo) ถ้าเลือก Grok Build จะคัดลอก `AGENTS.md` ไปที่ `~/.grok/rules/global_agents.md` ด้วย
+> **โหมด Full Setup:** นอกจากสกิลแล้ว ยังซิงค์ `.agents/agents/*.md` ไปที่ `~/.gemini/config/agents/`, เขียนไฟล์กฎของทุกเครื่องมือที่เลือก และสร้าง `dist/global_cursorrules.md` (เมื่อรันในโฟลเดอร์ repo) Antigravity (`~/.gemini/config/rules/global_agents.md` เขียนทุกครั้งในโหมด full) และ Grok Build (`~/.grok/rules/global_agents.md`) ได้ `AGENTS.md` ทั้งไฟล์ ส่วนเครื่องมืออื่นได้เฉพาะหัวข้อ Work log: Claude Code `~/.claude/rules/skill-agents-work-log.md`, OpenCode `~/.config/opencode/AGENTS.md`, Qwen `~/.qwen/QWEN.md`, ZCode `~/.zcode/AGENTS.md`, Codex `~/.codex/AGENTS.md`, Cursor `~/.cursor/rules/skill-agents-work-log.mdc` (LM Studio ไม่มีไฟล์กฎกลาง) ในไฟล์ที่ใช้ร่วมกับคุณ ระบบแก้เฉพาะบล็อกระหว่าง `<!-- skill-agents:work-log:start -->` กับ `<!-- skill-agents:work-log:end -->` ข้อความเดิมของคุณอยู่ครบ ถ้าไฟล์ไม่ใช่ UTF-8 หรือเครื่องหมายเสีย จะไม่แตะและรายงานว่าล้มเหลว
 >
-> **กฎกลางของ Cursor:** Cursor ไม่มีไฟล์กฎระดับผู้ใช้ ให้คัดลอกเนื้อหา `dist/global_cursorrules.md` ไปวางที่ **Customize → Rules** เอง หรือใช้ `AGENTS.md` ของแต่ละโปรเจกต์
+> **กฎกลางของ Cursor:** โหมด full เขียน `~/.cursor/rules/skill-agents-work-log.mdc` ให้ ถ้า Cursor ไม่โหลดไฟล์นี้ ให้คัดลอกเนื้อหา `dist/global_cursorrules.md` ไปวางที่ **Customize → Rules** เอง หรือใช้ `AGENTS.md` ของแต่ละโปรเจกต์
 >
 > **Grok Build:** `AGENTS.md` ในโปรเจกต์จะถูกโหลดหลังจากกด trust โฟลเดอร์แล้วเท่านั้น
 
@@ -78,7 +78,7 @@ uv pip install --python .\.venv\Scripts\python.exe ".[gui]"
 # ซิงค์ทุก Skill ไปยังทุก Provider (โหมด Skills เท่านั้น — ปลอดภัย)
 .\sync all
 
-# ซิงค์ครบชุด: Skills + Antigravity Agents/Rules + dist/global_cursorrules.md
+# ซิงค์ครบชุด: Skills + Antigravity Agents + กฎของทุกเครื่องมือที่เลือก + dist/global_cursorrules.md
 .\sync full
 
 # ซิงค์เฉพาะสกิลและระบุ Provider (รองรับหลายตัวคั่นด้วย comma)
@@ -120,7 +120,7 @@ chmod +x sync.sh
 - `--dry-run` บอกจำนวนไฟล์ที่จะถูกสำรองโดยไม่เขียนอะไร
 - ถ้าสำรองไม่สำเร็จ ของเดิมจะไม่ถูกแตะ
 - ถ้าต้นทางไม่มี `SKILL.md` ชั้นบนสุดแต่ของที่ติดตั้งมี จะข้ามสกิลนั้น
-- โหมด full: ไฟล์ Agents และ Global Rules เดิมที่เนื้อหาต่างจากของใหม่จะถูกสำรองไว้ใน `antigravity/agents/`, `antigravity/rules/` หรือ `grok/rules/` ของโฟลเดอร์สำรองเดียวกัน
+- โหมด full: ไฟล์ Agents และไฟล์กฎเดิมที่เนื้อหาจะเปลี่ยน จะถูกสำรองไว้ใน `antigravity/agents/` หรือ `<เครื่องมือ>/rules/` ของโฟลเดอร์สำรองเดียวกัน
 - ไม่สำรอง `node_modules` (ติดตั้งใหม่ด้วย `npm install`)
 
 วิธีกู้คืน: เปิดโฟลเดอร์ตามวันเวลาที่แสดงใน log แล้วคัดลอกไฟล์กลับไปที่โฟลเดอร์สกิลของเครื่องมือนั้น เช่น

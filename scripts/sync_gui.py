@@ -802,7 +802,7 @@ class SkillSyncWindow(QMainWindow):
         self.mode_group = QButtonGroup(self)
         self.mode_skills_radio = QRadioButton("เฉพาะ Skills (แนะนำ — ปลอดภัย ไม่ทับ Rules/Agents เดิม)")
         self.mode_skills_radio.setChecked(True)
-        self.mode_full_radio = QRadioButton("Full Setup (รวม Antigravity Agents, Global Rules และ dist)")
+        self.mode_full_radio = QRadioButton("Full Setup (รวม Antigravity Agents, กฎของทุกเครื่องมือที่เลือก และ dist)")
         self.mode_group.addButton(self.mode_skills_radio)
         self.mode_group.addButton(self.mode_full_radio)
         right_layout.addWidget(self.mode_skills_radio)
@@ -1459,7 +1459,8 @@ class SkillSyncWindow(QMainWindow):
             reply = QMessageBox.question(
                 self,
                 "ยืนยันการติดตั้งแบบ Full Setup",
-                "โหมด Full Setup จะเขียนทับไฟล์ Custom Agents และ Global Rules เดิมใน ~/.gemini/config/\n"
+                "โหมด Full Setup จะเขียน Custom Agents ของ Antigravity และไฟล์กฎของทุกเครื่องมือที่เลือก\n"
+                "ข้อความเดิมของคุณในไฟล์ที่ใช้ร่วมกันจะถูกเก็บไว้ และไฟล์เก่าจะถูกสำรองก่อนแก้\n"
                 "ต้องการดำเนินการต่อหรือไม่?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,

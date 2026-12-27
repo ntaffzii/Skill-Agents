@@ -66,7 +66,8 @@ def test_full_writes_grok_and_antigravity_rules(env, keys):
     home = env[1]
     assert not res.failed
     for rel in (".grok/rules", ".gemini/config/rules"):
-        assert (home / rel / "global_agents.md").read_text(encoding="utf-8") == "RULES"
+        expected = core.ANTIGRAVITY_FRONTMATTER + "RULES" if "gemini" in rel else "RULES"
+        assert (home / rel / "global_agents.md").read_text(encoding="utf-8") == expected
     assert {r.provider for r in res.records if r.item == "rules:global_agents.md"} == {
         "Antigravity IDE",
         "Grok Build",
@@ -252,6 +253,11 @@ RULE_FILES = {
 }
 
 
+def _expected(rel: str, rules: bytes) -> bytes:
+    head = core.ANTIGRAVITY_FRONTMATTER.encode() if rel.endswith("config/rules/global_agents.md") else b""
+    return head + rules
+
+
 def _custom_rules(env, data: bytes):
     """Full sync once, then replace every installed rules/agent file with data."""
     agents = env[0] / ".agents" / "agents"
@@ -272,7 +278,7 @@ def test_custom_rules_and_agents_are_backed_up(env):
     assert {p.relative_to(runs[0]).as_posix(): p.read_bytes() for p in _backups(home)} == {
         saved: b"MINE" for saved in RULE_FILES.values()
     }
-    assert all((home / rel).read_bytes() == b"RULES" for rel in RULE_FILES)
+    assert all((home / rel).read_bytes() == _expected(rel, b"RULES") for rel in RULE_FILES)
     for record in res.records:
         if record.item.startswith(("rules:", "agent:")):
             assert ".skill-agents-backup" in record.message
@@ -281,6 +287,8 @@ def test_custom_rules_and_agents_are_backed_up(env):
 @pytest.mark.parametrize("data", [b"RULES", b"RULES\r\n"])
 def test_same_or_crlf_only_rules_make_no_backup(env, data):
     _custom_rules(env, data)
+    antigravity = env[1] / ".gemini" / "config" / "rules" / "global_agents.md"
+    antigravity.write_bytes(_expected(antigravity.as_posix(), data.replace(b"\r\n", b"\n")).replace(b"\n", b"\r\n"))
     for src in (env[0] / "AGENTS.md", env[0] / ".agents" / "agents" / "architect.md"):
         src.write_bytes(data.replace(b"\r\n", b"\n"))
     assert not _run(env, ["9"], mode="full").failed
@@ -303,3 +311,144 @@ def test_blocked_rules_backup_leaves_old_files(env):
     assert len(res.failed) == 3
     assert [r.action for r in res.records if r.item.startswith(("rules:", "agent:"))] == ["failed"] * 3
     assert all((env[1] / rel).read_bytes() == b"MINE" for rel in RULE_FILES)
+
+
+# --- Work log delivery ---
+
+WORKLOG_AGENTS = """# AGENTS
+
+## Work log (all models and tools)
+
+Keep a log.
+
+```markdown
+## Doing now
+## Decided
+```
+
+## Model routing
+
+architect
+"""
+
+
+@pytest.fixture()
+def wl(env):
+    (env[0] / "AGENTS.md").write_text(WORKLOG_AGENTS, encoding="utf-8")
+    return env
+
+
+def _full(env, keys, **kw):
+    return _run(env, keys, mode="full", **kw)
+
+
+def _target(env, key: str) -> Path:
+    return env[1] / core.WORKLOG_TARGETS[key][0]
+
+
+BLOCK_KEYS = [k for k, (_rel, header) in core.WORKLOG_TARGETS.items() if header is None]
+
+
+def test_every_target_gets_the_whole_section_only(wl):
+    res = _full(wl, [p.key for p in core.PROVIDERS])
+    assert not res.failed
+    for key, (_rel, header) in core.WORKLOG_TARGETS.items():
+        text = _target(wl, key).read_text(encoding="utf-8")
+        assert "## Decided\n```" in text and "Model routing" not in text
+        assert text.startswith(core.WORKLOG_START if header is None else header + "## Work log")
+    antigravity = wl[1] / ".gemini" / "config" / "rules" / "global_agents.md"
+    assert antigravity.read_text(encoding="utf-8") == core.ANTIGRAVITY_FRONTMATTER + WORKLOG_AGENTS
+    lmstudio = [r for r in res.records if r.provider == "LM Studio" and r.item == "rules:work-log"]
+    assert [r.action for r in lmstudio] == ["skipped"]
+
+
+@pytest.mark.parametrize("key", BLOCK_KEYS)
+@pytest.mark.parametrize("bom", [b"", b"\xef\xbb\xbf"])
+@pytest.mark.parametrize("nl", [b"\n", b"\r\n"])
+def test_user_text_survives(wl, key, bom, nl):
+    dst = _target(wl, key)
+    dst.parent.mkdir(parents=True)
+    before = bom + "กฎของฉัน".encode() + nl + b"keep me  "  # no final newline
+    dst.write_bytes(before)
+    assert not _full(wl, [key]).failed
+    first = dst.read_bytes()
+    assert first.startswith(before + nl * 2 + core.WORKLOG_START.encode() + nl)
+    assert first.count(b"\n") == first.count(nl)  # no mixed line endings
+    assert [p.read_bytes() for p in _backups(wl[1])] == [before]
+
+    assert not _full(wl, [key]).failed
+    assert dst.read_bytes() == first and len(_backups(wl[1])) == 1
+
+    after = nl + b"added later" + nl
+    dst.write_bytes(first + after)
+    agents = wl[0] / "AGENTS.md"
+    agents.write_text(WORKLOG_AGENTS.replace("Keep a log.", "Keep a new log."), encoding="utf-8")
+    assert not _full(wl, [key]).failed
+    assert dst.read_bytes() == first.replace(b"Keep a log.", b"Keep a new log.") + after
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        core.WORKLOG_START.encode() + b"\nmine\n",
+        f"{core.WORKLOG_START}\n{core.WORKLOG_END}\n".encode() * 2,
+        f"{core.WORKLOG_END}\nmine\n{core.WORKLOG_START}\n".encode(),
+        f"see {core.WORKLOG_START} and {core.WORKLOG_END}\n".encode(),
+        "mine".encode("utf-16"),
+        "mine".encode("utf-16-le"),
+    ],
+)
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_unsafe_file_is_left_untouched(wl, data, dry_run):
+    dst = _target(wl, "6")
+    dst.parent.mkdir(parents=True)
+    dst.write_bytes(data)
+    res = _full(wl, ["6"], dry_run=dry_run)
+    assert [r.action for r in res.records if r.item == "rules:work-log"] == ["failed"]
+    assert res.failed and dst.read_bytes() == data and not _backups(wl[1])
+
+
+def test_opencode_is_skipped_when_it_would_hide_claude_md(wl):
+    claude_md = wl[1] / ".claude" / "CLAUDE.md"
+    claude_md.parent.mkdir(parents=True)
+    claude_md.write_text("my rules", encoding="utf-8")
+    res = _full(wl, ["3"])
+    assert not res.failed and "rules:work-log -> OpenCode Interpreter" in res.skipped
+    assert not _target(wl, "3").exists()
+    # an existing AGENTS.md already hides CLAUDE.md, so adding the block changes nothing there
+    _target(wl, "3").parent.mkdir(parents=True)
+    _target(wl, "3").write_text("x\n", encoding="utf-8")
+    _full(wl, ["3"])
+    assert core.WORKLOG_START in _target(wl, "3").read_text(encoding="utf-8")
+
+
+def test_codex_override_is_reported(wl):
+    override = wl[1] / ".codex" / "AGENTS.override.md"
+    override.parent.mkdir(parents=True)
+    override.write_text("mine", encoding="utf-8")
+    lines: list[str] = []
+    core.run_sync_pipeline(wl[0], None, ["6"], mode="full", home_dir=wl[1], output_dir=wl[2], log_cb=lines.append)
+    assert _target(wl, "6").is_file() and any("AGENTS.override.md" in line for line in lines)
+
+
+def test_missing_section_writes_no_work_log(env):
+    res = _full(env, ["2", "6"])
+    assert [r.action for r in res.records if r.item == "rules:work-log"] == ["skipped"]
+    assert not any(_target(env, k).exists() for k in core.WORKLOG_TARGETS)
+
+
+@pytest.mark.parametrize("kw", [{"mode": "skills"}, {"mode": "full", "dry_run": True}])
+def test_skills_mode_and_dry_run_write_no_rules(wl, kw):
+    assert not _run(wl, list(core.WORKLOG_TARGETS), **kw).failed
+    assert not any(_target(wl, k).exists() for k in core.WORKLOG_TARGETS)
+
+
+def test_unselected_tools_get_nothing(wl):
+    _full(wl, ["4"])
+    assert [k for k in core.WORKLOG_TARGETS if _target(wl, k).exists()] == ["4"]
+
+
+def test_real_agents_md_section_ends_with_its_fence():
+    text = (Path(__file__).resolve().parent.parent / "AGENTS.md").read_text(encoding="utf-8")
+    section = core._worklog_section(text)
+    assert section and section.endswith("## Decided\n```\n")

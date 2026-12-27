@@ -481,12 +481,24 @@ height = lines × size × lineSpacing
 # แผน: ปิด PR ที่เหลือ
 
 > Revision note 1 (27 ธ.ค. 2569): ทดสอบกฎ WORKLOG (PR #8) ข้าม session และข้ามเครื่องมือแล้ว พบว่าโมเดลเล็กไม่เขียน log เมื่อ commit งานไปแล้วหรือติดปัญหาก่อนเริ่มแก้ จึงเพิ่มข้อตรวจก่อนจบคำตอบ
+>
+> Revision note 2 (27 ธ.ค. 2569): merge #7, #5, #1, #4 แล้ว ผู้ใช้ให้พัก #6 ไว้ก่อน และให้ทดสอบกฎ WORKLOG กับหลายโมเดล พร้อมส่งกฎให้ถึงทุกเครื่องมือ (ดูหัวข้อถัดไป)
 
 ลำดับ: #8 → #7 → #5 → #1 → #6 → #4 → `sync full` จาก `main` → release v1.1.0 (ถามผู้ใช้ก่อน)
 
 - [ ] #8 กฎ WORKLOG: ทดสอบและแก้กฎแล้ว รอ merge
-- [ ] #7 ตัวการ์ตูน: เปลี่ยนปลายทางเป็น `main` ก่อน merge
-- [ ] #5 `clarify-intent`: ย้ายไป `skills/clarify-intent/` แล้ว squash (commit แรกมีไฟล์ความชอบส่วนตัว)
-- [ ] #1 `diagram-design`: แก้ `pyproject.toml` ที่ชน แล้วย้ายไป `skills/diagram-design/`
-- [ ] #6 สกิลวิดีโอ: คงเป็นสกิลร่าง เติมคำอธิบาย PR และระบุ `faster-whisper`
-- [ ] #4 เวอร์ชัน: ใช้ 1.1.0 แทน 1.0.1 ซึ่ง release ไปแล้ว
+- [x] #7 ตัวการ์ตูนและฟอนต์ 17 แบบ
+- [x] #5 `clarify-intent`: ย้ายไป `skills/clarify-intent/` แล้ว
+- [x] #1 `diagram-design`: ย้ายไป `skills/diagram-design/` แล้ว
+- [ ] #6 สกิลวิดีโอ: พักไว้ ผู้ใช้ยังทำไม่เสร็จ
+- [x] #4 เวอร์ชัน 1.1.0
+
+## ส่งกฎ WORKLOG ให้ถึงทุกเครื่องมือ (PR #8)
+
+เดิม `sync full` ส่งกฎให้แค่ Antigravity กับ Grok และ Antigravity ทิ้งไฟล์ของเราเงียบ ๆ เพราะไม่มี `trigger:` ที่หัวไฟล์
+
+- Antigravity และ Grok ได้ `AGENTS.md` ทั้งไฟล์ (Antigravity เพิ่มหัว `trigger: always_on`)
+- Claude Code และ Cursor ได้เฉพาะหัวข้อ Work log เป็นไฟล์แยก
+- Codex, OpenCode, Qwen และ ZCode ได้หัวข้อ Work log ในบล็อกที่มีเครื่องหมาย ข้อความเดิมของผู้ใช้อยู่ครบ
+- LM Studio ไม่มีไฟล์กฎกลาง · Gemini CLI ไม่รับบัญชีนี้แล้ว จึงไม่เพิ่ม
+- ยังไม่ได้พิสูจน์ในเครื่องนี้: Codex, Cursor, Qwen, ZCode และ `~/.claude/rules` ระดับผู้ใช้ (ยึดตามเอกสาร)

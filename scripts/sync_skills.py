@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import codecs
 import functools
 import io
 import os
@@ -96,6 +97,20 @@ PROVIDER_ALIASES: dict[str, str] = {
 }
 for _p in PROVIDERS:
     PROVIDER_ALIASES[_p.key] = _p.key
+
+WORKLOG_START = "<!-- skill-agents:work-log:start -->"
+WORKLOG_END = "<!-- skill-agents:work-log:end -->"
+# Antigravity silently drops a rules file without a valid trigger.
+ANTIGRAVITY_FRONTMATTER = "---\ntrigger: always_on\ndescription: Global agent rules\n---\n"
+# provider key -> (path under home, text before the section); None = marked block in a file the user may own
+WORKLOG_TARGETS: dict[str, tuple[str, str | None]] = {
+    "2": (".claude/rules/skill-agents-work-log.md", ""),
+    "3": (".config/opencode/AGENTS.md", None),
+    "4": (".qwen/QWEN.md", None),
+    "5": (".zcode/AGENTS.md", None),
+    "6": (".codex/AGENTS.md", None),
+    "8": (".cursor/rules/skill-agents-work-log.mdc", "---\ndescription: Work log\nalwaysApply: true\n---\n"),
+}
 
 
 @dataclass(frozen=True)
@@ -436,10 +451,13 @@ def _install_dir(src: Path, dst: Path) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _content(path: Path) -> bytes:
-    """File bytes for comparison: CRLF equals LF in text, binaries compare exactly."""
-    data = path.read_bytes()
+def _normalize(data: bytes) -> bytes:
+    """Bytes for comparison: CRLF equals LF in text, binaries compare exactly."""
     return data if b"\0" in data else data.replace(b"\r\n", b"\n")
+
+
+def _content(path: Path) -> bytes:
+    return _normalize(path.read_bytes())
 
 
 def _would_change(new: Path, old: Path) -> bool:
@@ -674,6 +692,7 @@ def sync_antigravity_extras(
         "Antigravity IDE",
         home=home,
         backup_rel="antigravity/rules/global_agents.md",
+        render=lambda _old: ANTIGRAVITY_FRONTMATTER.encode() + rules_src.read_bytes(),
         run_dir=run_dir,
         dry_run=dry_run,
         log=log,
@@ -692,20 +711,25 @@ def _sync_global_rules(
     run_dir: Callable[[], Path],
     dry_run: bool,
     log: LogCallback,
+    render: Callable[[bytes], bytes],
+    item: str = "rules:global_agents.md",
 ) -> None:
-    """Copy AGENTS.md to one tool's global rules file, recording the outcome in result."""
+    """Write one tool's global rules file, recording the outcome in result.
+
+    render gets the current file content (b"" if missing) and returns the new one.
+    """
     if rules_src.is_file():
         existed = rules_dst.exists()
         try:
-            changed = _would_change(rules_src, rules_dst)
+            old = rules_dst.read_bytes() if existed else b""
+            new = render(old)
+            changed = existed and _normalize(new) != _normalize(old)
             if dry_run:
                 note = "จะอัปเดตของเดิม" if existed else "ติดตั้งใหม่"
                 if changed:
                     note += f", จะสำรองของเดิมไว้ใน {home / BACKUP_DIR_NAME}"
                 log(f"  [Dry Run] Global Rules         -> {rules_dst} ({note})")
-                result.records.append(
-                    SyncRecord("rules:global_agents.md", provider_name, "dry-run", str(rules_dst), note)
-                )
+                result.records.append(SyncRecord(item, provider_name, "dry-run", str(rules_dst), note))
             else:
                 note = "พร้อมใช้งาน"
                 if changed:
@@ -713,29 +737,133 @@ def _sync_global_rules(
                     _backup_file(rules_dst, saved)
                     note += f" (สำรองของเดิมไว้ที่ {saved})"
                 rules_dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(rules_src, rules_dst)
+                if not existed or new != old:
+                    rules_dst.write_bytes(new)
                 if rules_dst.parent not in result.touched_dirs:
                     result.touched_dirs.append(rules_dst.parent)
                 action = "updated" if existed else "installed"
                 log(f"  ✅ [สำเร็จ] Global Rules         -> {rules_dst}")
-                result.records.append(
-                    SyncRecord("rules:global_agents.md", provider_name, action, str(rules_dst), note)
-                )
+                result.records.append(SyncRecord(item, provider_name, action, str(rules_dst), note))
                 if changed:
                     log(f"     💾 {note}")
-            result.synced.append("rules:global_agents.md")
+            result.synced.append(item)
         except Exception as exc:
-            result.failed.append(f"rules:global_agents.md: {exc}")
-            result.records.append(
-                SyncRecord("rules:global_agents.md", provider_name, "failed", str(rules_dst), str(exc))
-            )
-            log(f"  ❌ [ล้มเหลว] Global Rules: {exc}")
+            result.failed.append(f"{item}: {exc}")
+            result.records.append(SyncRecord(item, provider_name, "failed", str(rules_dst), str(exc)))
+            log(f"  ❌ [ล้มเหลว] Global Rules {rules_dst}: {exc}")
     else:
         result.skipped.append("AGENTS.md")
         result.records.append(
-            SyncRecord("rules:global_agents.md", provider_name, "skipped", str(rules_dst), "ไม่พบ AGENTS.md")
+            SyncRecord(item, provider_name, "skipped", str(rules_dst), "ไม่พบ AGENTS.md")
         )
         log(f"  ℹ️ ข้าม Global Rules (ไม่พบ {rules_src})")
+
+
+def _worklog_section(text: str) -> str | None:
+    """The "## Work log" section, ending at the next "## " heading outside a code fence."""
+    section: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        if not fenced and line.startswith("## "):
+            if section:
+                break
+            if line.startswith("## Work log"):
+                section.append(line)
+                continue
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if section:
+            section.append(line)
+    return "\n".join(section).rstrip() + "\n" if section else None
+
+
+def _merge_block(section: str, old: bytes) -> bytes:
+    """Put section between our markers in a user-owned file, keeping every other byte.
+
+    Raises ValueError (nothing gets written) if the file is not UTF-8 text or the markers are broken.
+    """
+    bom = codecs.BOM_UTF8 if old.startswith(codecs.BOM_UTF8) else b""
+    text = old[len(bom) :].decode("utf-8")
+    if "\0" in text:
+        raise ValueError("ไฟล์ไม่ใช่ข้อความ UTF-8 (อาจเป็น UTF-16) จึงไม่แตะ")
+    nl = "\r\n" if "\r\n" in text else "\n"
+    block = nl.join([WORKLOG_START, *section.splitlines(), WORKLOG_END])
+    lines = text.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.strip() == WORKLOG_START]
+    ends = [i for i, line in enumerate(lines) if line.strip() == WORKLOG_END]
+    counts = (text.count(WORKLOG_START), text.count(WORKLOG_END))
+    if counts == (0, 0):
+        gap = "" if not text else nl if text.endswith("\n") else nl * 2
+        merged = text + gap + block + nl
+    elif counts == (1, 1) and len(starts) == len(ends) == 1 and starts[0] < ends[0]:
+        end_line = lines[ends[0]]
+        eol = end_line[len(end_line.rstrip("\r\n")) :]
+        merged = "".join(lines[: starts[0]]) + block + eol + "".join(lines[ends[0] + 1 :])
+    else:
+        raise ValueError("เครื่องหมาย work-log ในไฟล์ไม่ครบคู่หรือซ้ำ จึงไม่แตะ กรุณาแก้ไฟล์เอง")
+    return bom + merged.encode("utf-8")
+
+
+def sync_worklog_rules(
+    source_root: Path,
+    provider_keys: list[str],
+    *,
+    home: Path,
+    run_dir: Callable[[], Path],
+    dry_run: bool,
+    log: LogCallback,
+) -> SyncResult:
+    """Deliver the Work log section of AGENTS.md to each selected tool's own global rules."""
+    result = SyncResult()
+    rules_src = source_root / "AGENTS.md"
+    item = "rules:work-log"
+
+    def _skip(provider: str, dest: str, note: str) -> None:
+        result.skipped.append(f"{item} -> {provider}")
+        result.records.append(SyncRecord(item, provider, "skipped", dest, note))
+        log(f"  ℹ️ {provider:<22} -> {note}")
+
+    log("\n📝 กำลังซิงค์กฎ Work log" + (" (Dry Run)" if dry_run else ""))
+    if "7" in provider_keys:
+        _skip(PROVIDERS_BY_KEY["7"].name, "-", "ข้าม: ไม่มีไฟล์กฎกลาง (global rules)")
+    keys = [key for key in provider_keys if key in WORKLOG_TARGETS]
+    if not keys:
+        return result
+    section = _worklog_section(rules_src.read_text(encoding="utf-8-sig")) if rules_src.is_file() else None
+    if section is None:
+        _skip("-", "-", "ข้าม: ไม่พบหัวข้อ ## Work log ใน AGENTS.md")
+        return result
+
+    for key in keys:
+        spec = PROVIDERS_BY_KEY[key]
+        rel, header = WORKLOG_TARGETS[key]
+        dst = home / rel
+        claude_md = home / ".claude" / "CLAUDE.md"
+        # OpenCode reads ~/.claude/CLAUDE.md only while it has no global AGENTS.md of its own.
+        if key == "3" and not dst.exists() and claude_md.is_file() and claude_md.read_bytes().strip():
+            _skip(spec.name, str(dst), "ข้าม: ถ้าสร้างไฟล์นี้ OpenCode จะเลิกอ่าน ~/.claude/CLAUDE.md ของคุณ")
+            continue
+        _sync_global_rules(
+            result,
+            rules_src,
+            dst,
+            spec.name,
+            home=home,
+            backup_rel=f"{spec.slug}/rules/{dst.name}",
+            run_dir=run_dir,
+            dry_run=dry_run,
+            log=log,
+            render=(
+                functools.partial(_merge_block, section)
+                if header is None
+                else lambda _old: (header + section).encode("utf-8")
+            ),
+            item=item,
+        )
+        override = dst.with_name("AGENTS.override.md")
+        if key == "6" and override.is_file() and override.stat().st_size:
+            log(f"  ⚠️ Codex จะใช้ {override} แทน AGENTS.md กฎ Work log จึงยังไม่มีผล")
+    return result
 
 
 def build_cursor_rules(
@@ -797,7 +925,7 @@ def run_sync_pipeline(
     dry_run: bool = False,
     log_cb: LogCallback | None = None,
 ) -> SyncResult:
-    """Run skills sync and optional full setup (Antigravity extras, Grok rules, Cursor dist)."""
+    """Run skills sync and optional full setup (Antigravity extras, per-tool rules, Cursor dist)."""
     log = log_cb or print
     combined = SyncResult()
     home = home_dir or get_home_dir()
@@ -847,7 +975,19 @@ def run_sync_pipeline(
                 run_dir=run_dir,
                 dry_run=dry_run,
                 log=log,
+                render=lambda _old: (source_root / "AGENTS.md").read_bytes(),
             )
+
+        _merge(
+            sync_worklog_rules(
+                source_root,
+                provider_keys,
+                home=home,
+                run_dir=run_dir,
+                dry_run=dry_run,
+                log=log,
+            )
+        )
 
         dist_path = build_cursor_rules(
             source_root,
@@ -915,7 +1055,8 @@ def _interactive_cli(source_root: Path, dry_run: bool) -> int:
 
     print("📌 [ขั้นตอนที่ 1/3] เลือกรูปแบบการซิงค์:")
     print("   [1] เฉพาะ Skills (แนะนำ — ปลอดภัย ไม่ทับ Rules/Agents เดิม)")
-    print("   [2] ครบชุด Full Setup (Skills + Antigravity Agents/Rules + Grok Rules + dist)")
+    print("   [2] ครบชุด Full Setup (Skills + Antigravity Agents + กฎของทุกเครื่องมือที่เลือก + dist)")
+    print("       เก็บข้อความเดิมของคุณไว้ และสำรองไฟล์เก่าก่อนแก้")
     mode_choice = input("\n👉 เลือกโหมด [1/2] (Enter = 1): ").strip()
     mode = "full" if mode_choice == "2" else "skills"
 
@@ -982,7 +1123,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--mode",
         choices=("skills", "full"),
         default=None,
-        help="โหมด: skills (เฉพาะสกิล) หรือ full (สกิล + Antigravity agents/rules + Grok rules เมื่อเลือก grok + dist)",
+        help=(
+            "โหมด: skills (เฉพาะสกิล) หรือ full (สกิล + Antigravity agents/rules + กฎของทุกเครื่องมือที่เลือก + dist; "
+            "เก็บข้อความเดิมของคุณไว้ และสำรองไฟล์เก่าก่อนแก้)"
+        ),
     )
     parser.add_argument(
         "-p",
