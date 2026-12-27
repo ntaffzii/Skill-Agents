@@ -1,0 +1,102 @@
+{
+  "name": "academic",
+  "fonts": {
+    "th": {
+      "head": "Prompt",
+      "sub": "Prompt",
+      "body": "Sarabun"
+    },
+    "en": {
+      "head": "Poppins",
+      "sub": "Poppins",
+      "body": "IBM Plex Sans"
+    }
+  },
+  "widths": {
+    "Prompt": {
+      "th": 0.581,
+      "lat": 0.493
+    },
+    "Sarabun": {
+      "th": 0.558,
+      "lat": 0.418
+    },
+    "Poppins": {
+      "th": 0.622,
+      "lat": 0.499
+    },
+    "IBM Plex Sans": {
+      "th": 0.566,
+      "lat": 0.435
+    }
+  },
+  "defaultTheme": "stripes",
+  "themes": {
+    "stripes": {
+      "paper": "ffffff",
+      "card": "f3f6fb",
+      "ink": "1f2937",
+      "accent": "1e5bd8",
+      "highlight": "dbe6fb",
+      "stamp": "0b1f66",
+      "title": "0b1f66",
+      "band": "1e5bd8",
+      "line": "c9d3e3",
+      "texture": false,
+      "emph": "c62828",
+      "decor": {
+        "corners": "stripes",
+        "titleAlign": "center",
+        "frame": true,
+        "cardless": true,
+        "pill": true
+      }
+    },
+    "circles": {
+      "paper": "ffffff",
+      "card": "f3f6fb",
+      "ink": "1f2937",
+      "accent": "1e5bd8",
+      "highlight": "dbe6fb",
+      "stamp": "1e3a8a",
+      "title": "1e3a8a",
+      "band": "1e5bd8",
+      "line": "c9d3e3",
+      "texture": false,
+      "decor": {
+        "corners": "circles"
+      }
+    }
+  },
+  "colorMap": {
+    "primary": [
+      "title",
+      "stamp",
+      "band"
+    ],
+    "accent": [
+      "accent",
+      "emph"
+    ],
+    "highlight": {
+      "from": "primary",
+      "tint": 0.85
+    }
+  },
+  "decor": {
+    "rotate": false,
+    "border": 1,
+    "hardShadow": 0,
+    "tape": false,
+    "stamp": false,
+    "halftone": false,
+    "stickers": false,
+    "bursts": false,
+    "bubbles": false,
+    "pins": false,
+    "titleStyle": "plain",
+    "coverPanel": "none",
+    "iconSet": "color",
+    "boldHead": true
+  }
+}
