@@ -21,9 +21,14 @@ const ASSETS = path.join(ROOT, 'assets');
 const TEX = path.join(ASSETS, 'textures');
 const STK = path.join(ASSETS, 'stickers');
 const STICKERS = fs.readdirSync(STK).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort();
+const CHR = path.join(ASSETS, 'characters');
+const CHARACTERS = fs.readdirSync(CHR).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort();
+const CHAR_AT = ['bottom-right', 'bottom-left', 'top-right', 'right'];
+const CHAR_FX = { sparkle: 'sparkle', sweat: 'sweat-drop', speed: 'speed-lines', burst: 'burst' };
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const ICONS = readJson(path.join(ASSETS, 'icons', 'index.json')).icons;
 const LOGOS = readJson(path.join(ASSETS, 'logos', 'index.json')).logos;
+const FONTS = readJson(path.join(ASSETS, 'fonts', 'index.json'));
 
 // Logo lookup by what people type: "Next.js", "nextjs", "Tailwind CSS", "PostgreSQL" ...
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -197,6 +202,24 @@ function validateDeck(deck, styles, base = process.cwd()) {
     if (fs.statSync(f).size > 5 * 1024 * 1024) return errs.push(`${where}: "${val}" is over 5 MB; resize it (1920 px wide is plenty)`);
     if (!imageSize(f)) errs.push(`${where}: "${val}" is not a readable PNG/JPG`);
   };
+  // character: a bundled name, a picture path, or { use, at, h, x, y, flip, effect }; up to 2 per slide.
+  const character = (o, p) => {
+    if (o.character === undefined) return;
+    const list = [].concat(o.character);
+    if (!list.length || list.length > 2) errs.push(`${p}.character: use 1 or 2 characters (found ${list.length})`);
+    list.forEach((c, i) => {
+      const q = Array.isArray(o.character) ? `${p}.character[${i}]` : `${p}.character`;
+      const v = typeof c === 'string' ? { use: c } : c;
+      if (!v || typeof v !== 'object' || typeof v.use !== 'string' || !v.use) return errs.push(`${q}: must be a character name, a picture path, or { "use": "..." }`);
+      if (/[./\\]/.test(v.use)) image(v.use, q);
+      else if (!CHARACTERS.includes(v.use)) errs.push(`${q}: unknown "${v.use}" (names are <who>-<pose>, who: ${[...new Set(CHARACTERS.map((n) => n.split('-')[0]))].join(', ')}; pose: ${[...new Set(CHARACTERS.map((n) => n.split('-')[1]))].join(', ')}; or a path like "images/me.png")`);
+      if (v.at !== undefined && !CHAR_AT.includes(v.at)) errs.push(`${q}.at: unknown "${v.at}" (available: ${CHAR_AT.join(', ')})`);
+      if (v.effect !== undefined && !Object.hasOwn(CHAR_FX, v.effect)) errs.push(`${q}.effect: unknown "${v.effect}" (available: ${Object.keys(CHAR_FX).join(', ')})`);
+      ['x', 'y', 'h'].forEach((k) => v[k] !== undefined && num(v, k, q));
+      if (v.h === 0 || v.h > 6) errs.push(`${q}.h: must be more than 0 and at most 6 (inches)`);
+      bool(v, 'flip', q);
+    });
+  };
   if (!deck || typeof deck !== 'object') return ['deck: top level must be a JSON object'];
   if (!['th', 'en', 'bilingual'].includes(deck.lang || 'th')) errs.push(`deck.lang: use "th", "en" or "bilingual"`);
   const style = styles[deck.style || 'paper-manga'];
@@ -209,6 +232,14 @@ function validateDeck(deck, styles, base = process.cwd()) {
       else if (!HEX.test(String(v))) errs.push(`deck.colors.${k}: "${v}" is not a hex color like "#1B3A6B"`);
     }
   }
+  if (deck.font !== undefined) {
+    const f = typeof deck.font === 'string' ? { head: deck.font, body: deck.font } : obj(deck, 'font', 'deck', false);
+    if (f) for (const [k, v] of Object.entries(f)) {
+      if (!['head', 'body'].includes(k)) errs.push(`deck.font.${k}: unknown key (use "head" and/or "body")`);
+      else if (!Object.hasOwn(FONTS, v)) errs.push(`deck.font: unknown "${v}" (available: ${Object.keys(FONTS).join(', ')})`);
+      else if (!FONTS[v].th && deck.lang !== 'en') errs.push(`deck.font: "${v}" has no Thai letters; use it only with "lang": "en"`);
+    }
+  }
   if (deck.meta !== undefined) {
     const m = obj(deck, 'meta', 'deck', false);
     if (m) ['author', 'date'].forEach((k) => str(m, k, 'deck.meta', false));
@@ -219,7 +250,7 @@ function validateDeck(deck, styles, base = process.cwd()) {
       str(pe, 'name', q, true);
     });
   }
-  const slides = arr(deck, 'slides', 'deck', 1, 40);
+  const slides = arr(deck, 'slides', 'deck', 1, 60);
   slides.forEach((s, i) => {
     const p = `slides[${i}]`;
     if (!s || typeof s !== 'object') return errs.push(`${p}: must be an object`);
@@ -228,6 +259,7 @@ function validateDeck(deck, styles, base = process.cwd()) {
     if (!layout) return errs.push(`${p}.layout: unknown "${s.layout}" (available: ${Object.keys(LAYOUTS).join(', ')})`);
     sticker(s, p);
     icon(s, p);
+    character(s, p);
     layout.validate(s, p, { str, arr, obj, item, sticker, num, icon, image, bool, fail: (m) => errs.push(m) });
   });
   return errs;
@@ -341,6 +373,29 @@ function pin(ctx, cx, y) {
 function sticker(ctx, name, box, rotate = 0) {
   if (!name || !ctx.d.stickers) return;
   ctx.s.addImage({ path: path.join(STK, `${name}.png`), ...box, rotate: ctx.d.rotate ? rotate : 0 });
+}
+
+// Cartoon helper(s) drawn on top of the finished slide; same styles as stickers.
+function characters(ctx, s, where) {
+  if (!s.character) return;
+  if (!ctx.d.stickers) return ctx.warnings.push(`${where}.character: not shown in style "${ctx.style.name}" (use paper-manga or project)`);
+  for (const c of [].concat(s.character)) {
+    const v = typeof c === 'string' ? { use: c } : c;
+    const file = /[./\\]/.test(v.use) ? path.resolve(ctx.base, v.use) : path.join(CHR, `${v.use}.png`);
+    const size = imageSize(file);
+    const at = v.at || 'bottom-right';
+    const k = Math.min((v.h || 2.2) / size.h, 5 / size.w); // wide pictures stop at 5in
+    const w = size.w * k;
+    const h = size.h * k;
+    const x = v.x ?? (at === 'bottom-left' ? 0.4 : SLIDE_W - 0.75 - w);
+    const y = v.y ?? { 'top-right': 0.35, right: (7.5 - h) / 2 }[at] ?? 6.95 - h;
+    if (x + w > SLIDE_W || y + h > 7.5) ctx.warnings.push(`${where}.character: "${v.use}" runs off the slide (x ${x.toFixed(1)}, y ${y.toFixed(1)}, ${w.toFixed(1)} x ${h.toFixed(1)} in)`);
+    const fx = CHAR_FX[v.effect];
+    const e = h * 0.3;
+    if (v.effect === 'burst') sticker(ctx, fx, { x: x + w / 2 - h * 0.6, y: y - h * 0.1, w: h * 1.2, h: h * 1.2 });
+    else if (fx) sticker(ctx, fx, { x: x - e * 0.75, y, w: e, h: e });
+    ctx.s.addImage({ path: file, x, y, w, h, flipH: !!v.flip, altText: v.use });
+  }
 }
 
 // Meaning icon: Fluent color art (decor.iconSet "color"), else Tabler line art on a tinted disc.
@@ -477,12 +532,13 @@ const LAYOUTS = {
       const people = ctx.meta.people || [];
       if (ctx.framed) return framedCover(ctx, s, p, people);
       if (open && s.icon) icon(ctx, s.icon, { x: SLIDE_W / 2 - 0.6, y: 0.35, w: 1.2, h: 1.2 });
-      if (s.bubble) bubble(ctx, `${p}.bubble`, s.bubble, open ? { x: SLIDE_W / 2 - 2.7, y: 1.6, w: 5.4, h: 0.6 } : { x: X, y: 0.7, w: 5.4, h: 1.25 }, open ? 20 : 22, open ? 1 : 2);
       // Text highlight (not a rect) so the marker follows however each app wraps the title.
       const head = [{ text: s.title, role: 'head', size: 52, maxLines: 2, where: `${p}.title`, after: 4,
         extra: { color: ctx.t.title, ...(ctx.d.titleStyle === 'marker' ? { highlight: ctx.t.highlight } : {}) } }];
       if (bi && s.title_en) head.push({ text: s.title_en, role: 'sub', size: 22, maxLines: 1, where: `${p}.title_en`, extra: muted });
       textCard(ctx, `${p}.title`, { x: X, y: 2.2, w: W, h: 2.45 }, head, { plain: true, align, valign: open ? 'bottom' : 'top' });
+      // after the title: PowerPoint paints the marker taller than the text, over whatever is under it
+      if (s.bubble) bubble(ctx, `${p}.bubble`, s.bubble, open ? { x: SLIDE_W / 2 - 2.7, y: 1.6, w: 5.4, h: 0.6 } : { x: X, y: 0.7, w: 5.4, h: 1.25 }, open ? 20 : 22, open ? 1 : 2);
       if (s.subtitle) {
         const sub = [{ text: s.subtitle, role: 'body', size: 22, maxLines: 2, where: `${p}.subtitle` }];
         if (bi && s.subtitle_en) sub.push({ text: s.subtitle_en, role: 'body', size: 18, maxLines: 1, where: `${p}.subtitle_en`, extra: muted });
@@ -822,7 +878,7 @@ const LAYOUTS = {
         textCard(ctx, `${p}.quote.text`, { x: X + 0.3, y: 2.45, w: 8.4, h: 3.3 }, qt, { plain: true });
         if (s.quote.by) addText(ctx, `${p}.quote.by`, `— ${s.quote.by}`, 'sub', 22, { x: X + 0.3, y: 2.45 + qh + 0.25, w: 8.4, h: 0.6 }, { margin: 0 }, 1);
       } else {
-        if (s.kicker) addText(ctx, `${p}.kicker`, s.kicker, 'sub', 24, { x: X, y: 1.85, w: 8.4, h: 0.6 }, { margin: 0, transparency: 25 }, 1);
+        if (s.kicker) addText(ctx, `${p}.kicker`, s.kicker, 'sub', 24, { x: X, y: ctx.d.titleStyle === 'marker' ? 1.45 : 1.85, w: 8.4, h: 0.6 }, { margin: 0, transparency: 25 }, 1);
         const head = [{ text: s.title, role: 'head', size: 60, maxLines: 2, after: 4, where: `${p}.title`,
           extra: { color: ctx.t.title, ...(ctx.d.titleStyle === 'marker' ? { highlight: ctx.t.highlight } : {}) } }];
         if (ctx.lang === 'bilingual' && s.title_en) head.push({ text: s.title_en, role: 'sub', size: 24, maxLines: 1, where: `${p}.title_en`, extra: { transparency: 30 } });
@@ -1246,23 +1302,29 @@ function buildDeck(deck, styles, base = process.cwd()) {
   p.title = tidy(deck.title || deck.slides[0].title || 'deck');
   const warnings = [];
   const t = resolveTheme(style, themeName, deck.colors, warnings);
+  const own = typeof deck.font === 'string' ? { head: deck.font, body: deck.font } : deck.font || {};
   const ctx = {
     p, lang, style, t, d: { ...style.decor, ...(style.themes[themeName].decor || {}) },
     em: [t.emph, t.accent].find((c) => c && contrast(c, t.paper) >= 4.5) || t.title, // **emphasis** color
-    fonts: style.fonts[lang === 'en' ? 'en' : 'th'], // bilingual uses the Thai fonts: they carry Latin glyphs on one baseline
-    widths: style.widths, meta: deck.meta || {}, fitErrors: [], warnings, base,
+    // bilingual uses the Thai fonts: they carry Latin glyphs on one baseline
+    fonts: { ...style.fonts[lang === 'en' ? 'en' : 'th'], ...(own.head && { head: own.head, sub: own.head }), ...(own.body && { body: own.body }) },
+    widths: { ...FONTS, ...style.widths }, meta: deck.meta || {}, fitErrors: [], warnings, base,
   };
   deck.slides.forEach((s, i) => {
     const layout = LAYOUTS[s.layout];
     ctx.s = p.addSlide();
+    // pptxgenjs writes the full file path as alt text when none is given, which leaks the user's folders: keep the file name
+    const addImage = ctx.s.addImage.bind(ctx.s);
+    ctx.s.addImage = (o) => addImage({ altText: path.basename(o.path), ...o });
     ctx.framed = !!ctx.d.frame && !!layout.framed && layout.framed(s);
     ctx.s.background = ctx.t.texture === false ? { color: ctx.t.paper } : { path: path.join(TEX, `${themeName}-${layout.texture}.png`) };
     if (ctx.d.corners) corners(ctx);
     layout.render(ctx, s, `slides[${i}]`);
+    characters(ctx, s, `slides[${i}]`);
     if (i > 0) pageNo(ctx, i + 1);
     if (s.notes) ctx.s.addNotes(tidy(s.notes));
   });
-  return { pptx: p, errors: [], fitErrors: ctx.fitErrors, warnings: ctx.warnings };
+  return { pptx: p, errors: [], fitErrors: ctx.fitErrors, warnings: ctx.warnings, fonts: [...new Set(Object.values(ctx.fonts))] };
 }
 
 // Names an agent can use in deck.json, one per line with keywords, so small-context models can grep them.
@@ -1270,8 +1332,10 @@ function list(kind) {
   if (kind === 'icons') for (const [n, i] of Object.entries(ICONS)) console.log(`${n.padEnd(12)} ${i.th} | ${i.en}`);
   else if (kind === 'logos') for (const [slug, l] of Object.entries(LOGOS)) console.log(`${slug.padEnd(14)} ${l.title}`);
   else if (kind === 'stickers') console.log(STICKERS.join('\n'));
+  else if (kind === 'characters') console.log(CHARACTERS.join('\n'));
+  else if (kind === 'fonts') for (const [n, f] of Object.entries(FONTS)) console.log(`${n.padEnd(20)} ${f.use}`);
   else {
-    console.error('Usage: node scripts/build.js --list icons|logos|stickers');
+    console.error('Usage: node scripts/build.js --list icons|logos|stickers|characters|fonts');
     return 2;
   }
   return 0;
@@ -1286,7 +1350,7 @@ async function main(argv) {
   if (argv[0] === '--list') return list(argv[1]);
   const input = argv.find((a) => !a.startsWith('-') && argv[argv.indexOf(a) - 1] !== '-o');
   if (!input) {
-    console.error('Usage: node scripts/build.js deck.json [-o out.pptx] [--force]\n       node scripts/build.js --list icons|logos|stickers\n       node scripts/build.js --self-test');
+    console.error('Usage: node scripts/build.js deck.json [-o out.pptx] [--force]\n       node scripts/build.js --list icons|logos|stickers|characters|fonts\n       node scripts/build.js --self-test');
     return 2;
   }
   let deck;
@@ -1306,6 +1370,8 @@ async function main(argv) {
   // pptxgenjs 3.12 applies compression only for outputType STREAM (a Node buffer); writeFile stores uncompressed
   fs.writeFileSync(out, await res.pptx.write({ outputType: 'STREAM', compression: true }));
   console.log(`OK ${deck.slides.length} slides -> ${out}`);
+  const gone = require('./install-fonts.js').missing(res.fonts);
+  if (gone && gone.length) console.log(`Fonts missing on this computer: ${gone.join(', ')}. PowerPoint can show wrong characters. Install them: node ${path.relative(process.cwd(), path.join(__dirname, 'install-fonts.js'))}`);
   return 0;
 }
 
@@ -1375,6 +1441,38 @@ async function selfTest() {
   ] }, styles);
   for (const want of ['slides[0].sticker: unknown "unicorn"', 'slides[1].rows[0]: needs 2 cells', 'slides[2].stat: required object',
     'slides[3].bars[0].value: must be a number', 'slides[4].title: required']) assert(v8.some((e) => e.startsWith(want)), `missing "${want}" in:\n${v8.join('\n')}`);
+
+  // 8b. characters: bad fields are named, both sources render, other styles only warn
+  const chr = (character, style) => ({ style, slides: [{ layout: 'section', title: 'x', character }] });
+  for (const [c, want] of [['nobody', '.character: unknown "nobody"'], ['images/nope.png', '.character: file not found'], [[], '.character: use 1 or 2'],
+    [{ use: 'junior-aha', at: 'middle' }, '.character.at: unknown'], [{ use: 'junior-aha', effect: 'toString' }, '.character.effect: unknown'], [{ use: 'junior-aha', h: 9 }, '.character.h: must be']]) {
+    assert(validateDeck(chr(c), styles)[0]?.startsWith(`slides[0]${want}`), `missing "${want}"`);
+  }
+  const own = buildDeck(chr(['junior-aha', { use: 'images/volunteer-log.png', effect: 'sparkle', at: 'bottom-left' }]), styles, path.join(ROOT, 'examples'));
+  assert.deepStrictEqual([own.errors, own.warnings], [[], []]);
+  const media = Object.keys((await JSZip.loadAsync(await own.pptx.write({ outputType: 'nodebuffer' }))).files).filter((f) => /media\/.*image/.test(f));
+  assert(media.length >= 3, `character pictures missing: ${media}`);
+  assert(buildDeck(chr('junior-aha', 'formal'), styles).warnings[0].includes('not shown in style'));
+
+  // 8c. no local folder path inside the built file
+  const zip = await JSZip.loadAsync(await own.pptx.write({ outputType: 'nodebuffer' }));
+  for (const f of Object.keys(zip.files).filter((n) => /\.(xml|rels)$/.test(n))) {
+    const x = await zip.files[f].async('string');
+    assert(![ROOT, ROOT.replace(/\\/g, '/')].some((r) => x.includes(r)), `local path inside ${f}`);
+  }
+
+  // 8d. fonts: files and licences are bundled, deck.font is checked and reaches the slides, styles use only bundled fonts
+  for (const [n, f] of Object.entries(FONTS)) {
+    for (const file of [...f.files, 'OFL.txt']) assert(fs.existsSync(path.join(ASSETS, 'fonts', n.replace(/ /g, ''), file)), `font ${n}: missing ${file}`);
+  }
+  for (const st of Object.values(styles)) for (const set of Object.values(st.fonts)) for (const n of Object.values(set)) assert(FONTS[n], `${st.name}: font "${n}" is not bundled`);
+  const fnt = (font, lang) => ({ lang, font, slides: [{ layout: 'section', title: 'หัวข้อ' }] });
+  for (const [f, want] of [['Comic Sans', 'deck.font: unknown "Comic Sans"'], ['Poppins', 'deck.font: "Poppins" has no Thai'], [{ title: 'Kanit' }, 'deck.font.title: unknown key'], [3, 'deck.font']]) {
+    assert(validateDeck(fnt(f), styles)[0]?.startsWith(want), `missing "${want}"`);
+  }
+  assert.deepStrictEqual(validateDeck(fnt('Poppins', 'en'), styles), []);
+  assert.deepStrictEqual(buildDeck(fnt({ head: 'Kanit' }), styles).fonts, ['Kanit', 'IBM Plex Sans Thai']);
+  assert((await (await JSZip.loadAsync(await buildDeck(fnt('Kanit'), styles).pptx.write({ outputType: 'nodebuffer' }))).file('ppt/slides/slide1.xml').async('string')).includes('<a:cs typeface="Kanit"'));
 
   // 9. M3b assets: every icon has its PNGs, every bundled logo has an allowed license, names resolve
   for (const [n, i] of Object.entries(ICONS)) {

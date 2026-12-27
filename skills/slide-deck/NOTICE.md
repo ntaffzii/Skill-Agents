@@ -1,6 +1,6 @@
 # Notice and credits — slide-deck
 
-The code (`scripts/`), styles, references, examples, stickers (`assets/stickers/`) and paper textures (`assets/textures/`) in this skill are original work under the repository license. Example names, IDs and documents are fictional.
+The code (`scripts/`), styles, references, examples, stickers (`assets/stickers/`), characters (`assets/characters/`) and paper textures (`assets/textures/`) in this skill are original work under the repository license. Example names, IDs and documents are fictional.
 
 ## Ideas studied (no code or text copied)
 
@@ -39,7 +39,7 @@ Attribution required by CC-BY:
 
 ### Fonts
 
-Not bundled. Decks reference Google Fonts by name (Sriracha, Mali, IBM Plex Sans Thai, IBM Plex Sans, Patrick Hand, Sarabun, Anuphan, Space Grotesk, Prompt, Poppins), all under the SIL Open Font License 1.1.
+Bundled in `assets/fonts/`, unmodified, from [Google Fonts](https://fonts.google.com): Regular and, where the family has one, Bold. All are under the SIL Open Font License 1.1; each folder holds that family's `OFL.txt` with its copyright notice. Families: Kanit, Mitr, Noto Sans Thai, Prompt, Anuphan, IBM Plex Sans Thai, Chakra Petch, Bai Jamjuree, Itim, Sriracha, Mali, Sarabun, Noto Serif Thai, Poppins, Space Grotesk, IBM Plex Sans, Patrick Hand.
 
 ## MIT License text (applies to the MIT items above)
 
