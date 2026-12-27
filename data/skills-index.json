@@ -252,6 +252,15 @@
         "root":  "skills"
     },
     {
+        "id":  "productivity",
+        "category":  "productivity",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/productivity/SKILL.md",
+        "description":  "Route to the right productivity skill in skills/productivity/ — automation design, planning interviews with docs, session handoffs, inbox and meeting triage, Markdown reports, and prompt improvement. Use when the user asks to write a Markdown report, design a scheduled automation, hand off work between sessions, triage email/chat/meetings, grill requirements into docs, or improve a prompt. For presentations or .pptx slide decks, use ../slide-deck/SKILL.md instead.",
+        "root":  "skills"
+    },
+    {
         "id":  "prompt-improvement",
         "category":  "productivity",
         "role":  "skill",
@@ -330,6 +339,15 @@
         "tier":  "prose",
         "path":  "skills/seo-website-evaluator/SKILL.md",
         "description":  "ใช้สกิลนี้เมื่อผู้ใช้ขอให้ \"ตรวจ SEO\", \"ประเมิน SEO\", \"วิเคราะห์เว็บไซต์\", \"SEO audit\", \"SEO score\", \"ให้คะแนนเว็บไซต์\", \"ตรวจเว็บ\", \"ทำไมเว็บไม่ติดหน้าแรก\", \"ช่วยดูเว็บให้หน่อยว่ามีปัญหาอะไร\", \"ประเมินอันดับเว็บ\", \"GEO audit\", \"AI Search optimization\", \"audit website SEO\", \"evaluate website ranking\" หรือส่ง URL เว็บไซต์มาเพื่อขอคำแนะนำด้าน Search Engine Optimization และ AI Search Readiness ผลลัพธ์คือรายงานคะแนนถ่วงน้ำหนัก 0-10 ใน 6 หมวด พร้อมระบุ Critical Red Flags และแผนปฏิบัติการปรับปรุงเรียงตามลำดับความสำคัญ (Quick wins, Medium effort, Long-term)",
+        "root":  "skills"
+    },
+    {
+        "id":  "slide-deck",
+        "category":  "slide-deck",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/slide-deck/SKILL.md",
+        "description":  "Make an editable presentation (.pptx for PowerPoint, Google Slides and Canva) in Thai, English or both, from a topic, an existing document or a ready outline. Four looks (paper-manga, formal, project, academic), 16 layouts, meaning icons, tech logos and the user\u0027s own screenshots; the agent writes deck.json and a script builds the file. Use for \"ทำสไลด์\", \"ทำพรีเซนต์\", \"สไลด์นำเสนอ\", \"นำเสนอความก้าวหน้า\", \"สไลด์โปรเจกต์จบ\", \"make slides\", \"presentation\", \"pitch deck\", \"slide deck\", and new .pptx files. Not for editing an existing .pptx, charts from spreadsheets, or posters.",
         "root":  "skills"
     },
     {

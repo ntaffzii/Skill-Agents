@@ -29,7 +29,7 @@ if hasattr(sys.stderr, "reconfigure"):
 DEFAULT_GITHUB_REPO = "ntaffzii/Skill-Agents"
 DEFAULT_GITHUB_BRANCH = "main"
 IGNORED_NAMES = frozenset(
-    {"__pycache__", ".DS_Store", "Thumbs.db", "graphify-out", ".git"}
+    {"__pycache__", ".DS_Store", "Thumbs.db", "graphify-out", ".git", "node_modules"}
 )
 IGNORED_SUFFIXES = (".pyc", ".pyo")
 BACKUP_DIR_NAME = ".skill-agents-backup"  # under home, outside every skills folder
@@ -41,6 +41,7 @@ IGNORE_PATTERNS = shutil.ignore_patterns(
     "Thumbs.db",
     "graphify-out",
     ".git",
+    "node_modules",
 )
 REMOTE_ALLOWED_PREFIXES = ("skills/", ".agents/")
 REMOTE_ALLOWED_FILES = {"AGENTS.md"}
