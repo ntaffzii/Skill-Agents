@@ -25,7 +25,8 @@ try {
     Remove-Item -Path $tempFile -ErrorAction SilentlyContinue
 }
 
-if ($committed -ne $fresh) {
+# Git may check the file out with CRLF on Windows; only the content matters.
+if (($committed -replace "`r`n", "`n") -ne ($fresh -replace "`r`n", "`n")) {
     Write-Error "$Index is stale. Run: powershell -NoProfile -File .\scripts\generate-skills-index.ps1"
     exit 1
 }
