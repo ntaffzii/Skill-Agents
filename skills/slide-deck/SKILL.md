@@ -36,7 +36,7 @@ Check what the user already gave in their prompt or attached docs, then **ask on
 | 1. Style & Theme | Purpose, audience, and look (`academic`: `stripes`/`circles`, `formal`, `project`, `paper-manga`: `warm-paper`/`legal-pad`/`manga-ink`) | the style whose "Use for" matches; `paper-manga` only when unknown |
 | 2. Colors | Use style defaults, or custom `primary` + `accent` (hex or color words) | the style's own colors |
 | 3. Topics, Length & Language | What topics/sections must be covered, preferred order/emphasis, target slide count, and `th` / `en` / `bilingual` | 6–8 slides in the user's message language; Situation → Complication → Resolution → next step |
-| 4. Visuals | User-supplied screenshots/files, `diagram-design` exports, or icons/logos only | icons/logos matching each slide's meaning |
+| 4. Visuals | User-supplied screenshots/files, `diagram-design` exports, or icons/logos only; on `paper-manga`, also cartoon characters: 8 bundled ones (show `references/characters.png`), a new one made for the user, their own picture files, or none | icons/logos matching each slide's meaning |
 | 5. Numbers & Metrics | Which numbers to highlight (comparisons, cited formulas/rules, system/AI benchmarks, or qualitative only) | **omit internal dev counts** (tests, pages, tables, FRs, LOC); keep only comparisons, cited formulas/rules, or benchmarks with test conditions if present |
 
 Only if no user can answer (an automated/batch run), apply the defaults above, drop slides lacking content, and list your assumptions at the top of your reply.
@@ -85,6 +85,8 @@ node <skill>/scripts/build.js --list icons
 node <skill>/scripts/build.js --list logos
 ```
 
+On `paper-manga` and `project`, a slide with free space can also carry a cartoon `character` (bundled, or the user's own picture; see "Characters" in `references/deck-schema.md`).
+
 Each icon line has Thai and English keywords, so you can search it (e.g. for "ความปลอดภัย" → `shield`).
 
 An architecture or flow diagram is a picture, not a layout: draw it with a diagram tool (the `diagram-design` skill if installed), export a PNG next to the deck, and use it as `focus.image` or in `showcase`.
@@ -116,7 +118,7 @@ Tell the user:
 
 - the `.pptx` path and the `deck.json` path (they can ask you to change the JSON and rebuild);
 - **Google Slides**: upload and open; fonts come from Google Fonts automatically;
-- **PowerPoint**: install the style's free fonts first, or text falls back to a default font;
+- **PowerPoint**: the deck's fonts must be installed, or PowerPoint can show wrong characters ("ว้าว!" becomes "ว้าวA"). When the build prints `Fonts missing on this computer`, ask the user, then run `node <skill>/scripts/install-fonts.js` (bundled files, current user only, no admin). Anyone else who opens the deck in PowerPoint needs the fonts too; otherwise send them a PDF;
 - **Canva**: import the `.pptx`, then check fonts on the first slide;
 - that the speaker notes hold what to say on each slide.
 
@@ -126,6 +128,8 @@ Tell the user:
 | formal | Sarabun · English: IBM Plex Sans |
 | project | Anuphan · English: Space Grotesk, IBM Plex Sans |
 | paper-manga | Sriracha, Mali, IBM Plex Sans Thai · English: Patrick Hand, IBM Plex Sans |
+
+Any style can use another bundled font with `"font"` in `deck.json` (Kanit, Mitr, Noto Sans Thai, Chakra Petch, Bai Jamjuree, Itim, Noto Serif Thai and more: `--list fonts`).
 
 ## Rules
 
@@ -148,6 +152,9 @@ Write `deck.json`, then give the user the two commands from Setup and step 4 to 
 - `references/copy-rules.md` — Thai and English slide copy, speaker notes
 - `styles/` — one JSON per look (fonts, colors, decoration); read by the build, not edited per deck
 - `examples/` — one complete deck per style
-- `assets/` — textures, stickers, icons (`icons/index.json`), logos (`logos/index.json`)
+- `assets/` — textures, stickers, characters, icons (`icons/index.json`), logos (`logos/index.json`)
+- `scripts/install-fonts.js` — installs the fonts in `assets/fonts/` for the current user (`--check` only reports)
+- `scripts/make_character.py` — draws a new cartoon character from a short recipe (Python)
+- `references/characters.png` — picture sheet of the bundled characters
 - `scripts/dev/` — maintainer scripts that fetch and render assets (not needed to make decks)
 - `NOTICE.md` — credits and asset licenses

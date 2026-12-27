@@ -1,0 +1,152 @@
+{
+  "Kanit": {
+    "use": "modern, bold headings; pitch, sales, projects",
+    "files": [
+      "Kanit-Regular.ttf",
+      "Kanit-Bold.ttf"
+    ],
+    "th": 0.547,
+    "lat": 0.438
+  },
+  "Mitr": {
+    "use": "modern, rounded, friendly",
+    "files": [
+      "Mitr-Regular.ttf",
+      "Mitr-Bold.ttf"
+    ],
+    "th": 0.558,
+    "lat": 0.48
+  },
+  "Noto Sans Thai": {
+    "use": "neutral, very readable body text",
+    "files": [
+      "NotoSansThai-Regular.ttf",
+      "NotoSansThai-Bold.ttf"
+    ],
+    "th": 0.535,
+    "lat": 0.446
+  },
+  "Prompt": {
+    "use": "modern, clean headings",
+    "files": [
+      "Prompt-Regular.ttf",
+      "Prompt-Bold.ttf"
+    ],
+    "th": 0.566,
+    "lat": 0.456
+  },
+  "Anuphan": {
+    "use": "modern, light and neutral",
+    "files": [
+      "Anuphan-Regular.ttf",
+      "Anuphan-Bold.ttf"
+    ],
+    "th": 0.543,
+    "lat": 0.431
+  },
+  "IBM Plex Sans Thai": {
+    "use": "neutral, technical body text",
+    "files": [
+      "IBMPlexSansThai-Regular.ttf",
+      "IBMPlexSansThai-Bold.ttf"
+    ],
+    "th": 0.56,
+    "lat": 0.431
+  },
+  "Chakra Petch": {
+    "use": "tech, square corners",
+    "files": [
+      "ChakraPetch-Regular.ttf",
+      "ChakraPetch-Bold.ttf"
+    ],
+    "th": 0.559,
+    "lat": 0.443
+  },
+  "Bai Jamjuree": {
+    "use": "tech, clean; data and IT",
+    "files": [
+      "BaiJamjuree-Regular.ttf",
+      "BaiJamjuree-Bold.ttf"
+    ],
+    "th": 0.569,
+    "lat": 0.446
+  },
+  "Itim": {
+    "use": "cute handwriting; cartoons",
+    "files": [
+      "Itim-Regular.ttf"
+    ],
+    "th": 0.535,
+    "lat": 0.42
+  },
+  "Sriracha": {
+    "use": "handwriting headings",
+    "files": [
+      "Sriracha-Regular.ttf"
+    ],
+    "th": 0.553,
+    "lat": 0.441
+  },
+  "Mali": {
+    "use": "childlike handwriting",
+    "files": [
+      "Mali-Regular.ttf",
+      "Mali-Bold.ttf"
+    ],
+    "th": 0.641,
+    "lat": 0.478
+  },
+  "Sarabun": {
+    "use": "official documents, academic",
+    "files": [
+      "Sarabun-Regular.ttf",
+      "Sarabun-Bold.ttf"
+    ],
+    "th": 0.558,
+    "lat": 0.42
+  },
+  "Noto Serif Thai": {
+    "use": "formal serif, looped",
+    "files": [
+      "NotoSerifThai-Regular.ttf",
+      "NotoSerifThai-Bold.ttf"
+    ],
+    "th": 0.572,
+    "lat": 0.454
+  },
+  "Poppins": {
+    "use": "English only; modern headings",
+    "files": [
+      "Poppins-Regular.ttf",
+      "Poppins-Bold.ttf"
+    ],
+    "th": null,
+    "lat": 0.469
+  },
+  "Space Grotesk": {
+    "use": "English only; tech headings",
+    "files": [
+      "SpaceGrotesk-Regular.ttf",
+      "SpaceGrotesk-Bold.ttf"
+    ],
+    "th": null,
+    "lat": 0.48
+  },
+  "IBM Plex Sans": {
+    "use": "English only; neutral body text",
+    "files": [
+      "IBMPlexSans-Regular.ttf",
+      "IBMPlexSans-Bold.ttf"
+    ],
+    "th": null,
+    "lat": 0.431
+  },
+  "Patrick Hand": {
+    "use": "English only; handwriting",
+    "files": [
+      "PatrickHand-Regular.ttf"
+    ],
+    "th": null,
+    "lat": 0.353
+  }
+}

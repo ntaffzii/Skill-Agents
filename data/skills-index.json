@@ -36,6 +36,15 @@
         "root":  "Skill.md"
     },
     {
+        "id":  "clarify-intent",
+        "category":  "clarify-intent",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/clarify-intent/SKILL.md",
+        "description":  "Before starting a vague task, check the user\u0027s own profile, ask only what the profile cannot answer, lead with what the user wants most, and save new preferences (with consent) so later sessions ask less. Use when a request is vague, has several plausible readings, hides a trade-off, or uses risky words like \"clean up\", \"refactor\", \"improve\", \"make it better\", \"ทำให้ดีขึ้น\", \"จัดการให้หน่อย\", \"อยากได้ X\", \"ช่วยทำ X ให้หน่อย\" with no details. Not for clear or mechanical tasks (typo, rename, a diagnosed one-line fix), and not for long planning interviews that end in PRD/ADR docs (use grill-with-docs).",
+        "root":  "skills"
+    },
+    {
         "id":  "deep-planning",
         "category":  "deep-planning",
         "role":  "category-index",
@@ -51,6 +60,15 @@
         "tier":  "prose",
         "path":  "skills/deprecated/SKILL.md",
         "description":  "Retire, preserve, explain, or replace old skills without silently deleting useful history. Use when the user asks to deprecate a skill, replace a skill, audit stale skills, or understand why a skill should no longer be used.",
+        "root":  "skills"
+    },
+    {
+        "id":  "diagram-design",
+        "category":  "diagram-design",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/diagram-design/SKILL.md",
+        "description":  "Create branded architecture, architecture delta, IT current-state, flowchart, sequence, state machine, ER/data model, steps, timeline, git graph, swimlane, quadrant, radar/spider, polar chart (polar/radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, exploded axonometric, axonometric plan, Venn, pyramid/funnel, treemap and marimekko, unit grid, heatmap, bar and dumbbell, waterfall, line (slopegraph, ridgeline, streamgraph, bump), Gantt and scatter charts (bubble, beeswarm, box plot), high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, service blueprint, deployment, dependency graph (arc diagram), UML class, story map, database schema, SBGN, requirement traceability, event modeling, or schedule network diagrams as HTML/SVG/PNG, with .drawio, Mermaid, .excalidraw, and PlantUML import, plus lifecycle phase maps, block decomposition trees, and onboarding guidance. Thai triggers: วาดไดอะแกรม, สร้าง diagram, แผนภาพสถาปัตยกรรม, แปลง Mermaid, แปลง draw.io, แปลง Excalidraw, แปลง PlantUML, สร้างแผนภาพ HTML SVG.",
         "root":  "skills"
     },
     {
