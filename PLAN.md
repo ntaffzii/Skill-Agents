@@ -1,5 +1,7 @@
 # PLAN — สกิล `slide-deck` (สร้างสไลด์ .pptx ไทย/อังกฤษ หลายสไตล์)
 
+> **Revision 16 (2026-12-27, ผู้ใช้เลือก):** ใส่ฟอนต์มากับสกิล 17 แบบ (`assets/fonts/`, OFL จาก Google Fonts) รวมฟอนต์ใหม่ Kanit, Mitr, Noto Sans Thai, Chakra Petch, Bai Jamjuree, Itim, Noto Serif Thai · `deck.json` เลือกฟอนต์เองได้ด้วย `font` · `scripts/install-fonts.js` ติดตั้งให้บัญชีผู้ใช้ และ build เตือนเมื่อเครื่องขาดฟอนต์ · เหตุผล: PowerPoint แสดงตัวอักษรผิดเมื่อไม่มีฟอนต์ ("ว้าว!" เป็น "ว้าวA")
+
 > **Revision 15 (2026-12-24, ผู้ใช้อนุมัติ · ยังไม่เสร็จ เปิดเป็น draft PR):** ตัวการ์ตูนบนสไลด์ (`character` + `effect`, สไตล์ `paper-manga`/`project`), ตัวละครที่วาดด้วยโค้ด 8 ตัว × 7 ท่า, `scripts/make_character.py` สร้างตัวใหม่จากสูตร, prompt สำหรับ AI สร้างภาพ, เพดานจำนวนหน้า 40 → 60 · **ยังไม่ได้ทดสอบ:** prompt สร้างภาพ, Google Slides/Canva กับไฟล์ที่มีตัวการ์ตูน, agent อื่น
 
 > **Revision 14 (2026-12-06):** ผู้ใช้ย้ายสกิลออกจาก draft ไปเป็น `skills/slide-deck/` (ทำผ่าน Gemini: README, `data/skills-index.json`, router `skills/productivity/SKILL.md` ที่ชี้งานสไลด์มาที่สกิลนี้) แก้ path ที่ค้างใน `NOTICE.md` และแผนนี้ · ยังเหลือทดสอบกับ agent อื่น 1 ตัว (ผู้ใช้กำลังทำ)

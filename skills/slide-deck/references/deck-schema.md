@@ -12,6 +12,7 @@ One JSON object. `build.js` validates every field and reports problems as `path:
 | `style` | no | `"paper-manga"` (default), `"formal"`, `"project"`, `"academic"` | the whole look |
 | `theme` | no | `paper-manga`: `"warm-paper"` (default), `"legal-pad"`, `"manga-ink"` · `academic`: `"stripes"` (default), `"circles"` | `formal` and `project` have one theme |
 | `colors` | no | `{ "primary": "#1B3A6B", "accent": "#F2B705" }` | hex only; see Colors |
+| `font` | no | `"Kanit"`, or `{ "head": "Kanit", "body": "Sarabun" }` | replaces the style's fonts; see Fonts |
 | `meta` | no | `{ "people": [{ "role", "name" }], "author": "...", "date": "..." }` | shown on the cover; `people` (1–3) becomes one column per person on the `academic` cover ("จัดทำโดย" / "อาจารย์ที่ปรึกษา"), one line elsewhere |
 
 ```json
@@ -112,6 +113,21 @@ Pick the first way your environment supports. In all three, use the result as a 
 3. **The user's own file**: ask for a PNG or JPG; transparent PNG looks best.
 
 Describe an original character instead of a named one from an anime, and do not generate a likeness of a real person.
+
+## Fonts
+
+Leave `font` out to keep the style's own fonts. One name changes the whole deck; `{ "head", "body" }` sets headings and body text separately, and either may be left out.
+
+| Feel | Fonts |
+|---|---|
+| Modern, easy to read | Kanit, Mitr, Noto Sans Thai, Prompt, Anuphan, IBM Plex Sans Thai |
+| Tech | Chakra Petch, Bai Jamjuree |
+| Handwriting, cute | Itim, Sriracha, Mali |
+| Official, academic | Sarabun, Noto Serif Thai |
+| English decks only (no Thai letters) | Poppins, Space Grotesk, IBM Plex Sans, Patrick Hand |
+
+- `node <skill>/scripts/build.js --list fonts` lists every name. Use at most two fonts in a deck.
+- A wider font can make text that used to fit too long; the build reports it.
 
 ## Images (the user's own pictures)
 

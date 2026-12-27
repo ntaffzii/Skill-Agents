@@ -118,7 +118,7 @@ Tell the user:
 
 - the `.pptx` path and the `deck.json` path (they can ask you to change the JSON and rebuild);
 - **Google Slides**: upload and open; fonts come from Google Fonts automatically;
-- **PowerPoint**: install the style's free fonts first, or text falls back to a default font;
+- **PowerPoint**: the deck's fonts must be installed, or PowerPoint can show wrong characters ("ว้าว!" becomes "ว้าวA"). When the build prints `Fonts missing on this computer`, ask the user, then run `node <skill>/scripts/install-fonts.js` (bundled files, current user only, no admin). Anyone else who opens the deck in PowerPoint needs the fonts too; otherwise send them a PDF;
 - **Canva**: import the `.pptx`, then check fonts on the first slide;
 - that the speaker notes hold what to say on each slide.
 
@@ -128,6 +128,8 @@ Tell the user:
 | formal | Sarabun · English: IBM Plex Sans |
 | project | Anuphan · English: Space Grotesk, IBM Plex Sans |
 | paper-manga | Sriracha, Mali, IBM Plex Sans Thai · English: Patrick Hand, IBM Plex Sans |
+
+Any style can use another bundled font with `"font"` in `deck.json` (Kanit, Mitr, Noto Sans Thai, Chakra Petch, Bai Jamjuree, Itim, Noto Serif Thai and more: `--list fonts`).
 
 ## Rules
 
@@ -151,6 +153,7 @@ Write `deck.json`, then give the user the two commands from Setup and step 4 to 
 - `styles/` — one JSON per look (fonts, colors, decoration); read by the build, not edited per deck
 - `examples/` — one complete deck per style
 - `assets/` — textures, stickers, characters, icons (`icons/index.json`), logos (`logos/index.json`)
+- `scripts/install-fonts.js` — installs the fonts in `assets/fonts/` for the current user (`--check` only reports)
 - `scripts/make_character.py` — draws a new cartoon character from a short recipe (Python)
 - `references/characters.png` — picture sheet of the bundled characters
 - `scripts/dev/` — maintainer scripts that fetch and render assets (not needed to make decks)
