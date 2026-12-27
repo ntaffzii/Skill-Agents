@@ -4,12 +4,16 @@
 
 from __future__ import annotations
 
+import faulthandler
+import logging
+import logging.handlers
+import os
 import shutil
 import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QSize, QThread, QUrl, Qt, Signal
+from PySide6.QtCore import QObject, QSize, QThread, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -393,6 +397,7 @@ class FetchWorker(QObject):
             root = core.fetch_repo_from_github(dest_dir=self._temp_dir, log_cb=self.log_line.emit)
             self.finished.emit(root, "")
         except Exception as exc:
+            log.exception("fetch from GitHub failed")
             self.finished.emit(None, str(exc))
 
 
@@ -416,14 +421,18 @@ class SyncWorker(QObject):
         self._dry_run = dry_run
 
     def run(self) -> None:
-        res = core.run_sync_pipeline(
-            self._source_root,
-            self._skill_names,
-            self._provider_keys,
-            mode=self._mode,
-            dry_run=self._dry_run,
-            log_cb=self.log_line.emit,
-        )
+        try:
+            res: object = core.run_sync_pipeline(
+                self._source_root,
+                self._skill_names,
+                self._provider_keys,
+                mode=self._mode,
+                dry_run=self._dry_run,
+                log_cb=self.log_line.emit,
+            )
+        except Exception as exc:  # always report back, otherwise the UI stays busy forever
+            log.exception("sync worker failed")
+            res = exc
         self.finished.emit(res)
 
 
@@ -507,6 +516,7 @@ class SkillSyncWindow(QMainWindow):
         self._last_touched_dir: Path | None = None
         self._current_detail_folder: Path | None = None
         self._busy = False
+        self._sync_dry_run = False
 
         scheme = QGuiApplication.styleHints().colorScheme()
         self._dark_mode = scheme == Qt.ColorScheme.Dark
@@ -1054,7 +1064,7 @@ class SkillSyncWindow(QMainWindow):
         if err or not isinstance(root, Path):
             self._set_busy(False, "โหลดจาก GitHub ไม่สำเร็จ")
             self._show_banner(
-                f"{err} (ตรวจสอบอินเทอร์เน็ต หรือสลับไปใช้ไฟล์ในเครื่อง)",
+                f"{err} (ตรวจสอบอินเทอร์เน็ต/พร็อกซี แล้วกดปุ่มรีเฟรชเพื่อลองใหม่ / ดูรายละเอียดใน {_LOG_PATH})",
                 is_error=True,
                 show_results_btn=False,
             )
@@ -1423,6 +1433,7 @@ class SkillSyncWindow(QMainWindow):
 
     # ------------------------------------------------------------------ Sync Execution
     def _append_log(self, line: str) -> None:
+        log.info(line)
         self.log_box.appendPlainText(line)
 
     def _show_banner(self, text: str, *, is_error: bool, show_results_btn: bool) -> None:
@@ -1466,7 +1477,10 @@ class SkillSyncWindow(QMainWindow):
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.log_line.connect(self._append_log)
-        worker.finished.connect(lambda res: self._on_sync_finished(res, dry_run))
+        # Must be a bound method of this window: a lambda has no receiver, so Qt would run it
+        # in the worker thread and touch widgets from there (the "freeze on install" bug).
+        self._sync_dry_run = dry_run
+        worker.finished.connect(self._on_sync_signal)
         worker.finished.connect(thread.quit)
         thread.finished.connect(worker.deleteLater)
         thread.finished.connect(thread.deleteLater)
@@ -1475,11 +1489,21 @@ class SkillSyncWindow(QMainWindow):
         self._active_worker = worker
         thread.start()
 
+    @Slot(object)
+    def _on_sync_signal(self, res: object) -> None:
+        self._on_sync_finished(res, self._sync_dry_run)
+
     def _on_sync_finished(self, res: object, dry_run: bool) -> None:
         self._active_thread = None
         self._active_worker = None
         if not isinstance(res, core.SyncResult):
             self._set_busy(False, "เกิดข้อผิดพลาดระหว่างการทำงาน")
+            self._show_banner(
+                f"ติดตั้งไม่สำเร็จ: {res} (ดูรายละเอียดใน {_LOG_PATH})",
+                is_error=True,
+                show_results_btn=False,
+            )
+            self.raw_log_toggle.setChecked(True)
             return
 
         self._last_records = list(res.records)
@@ -1524,14 +1548,42 @@ class SkillSyncWindow(QMainWindow):
         self._temp_dir = None
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
-        if self._active_thread and self._active_thread.isRunning():
-            self._active_thread.quit()
-            self._active_thread.wait(2000)
+        thread = self._active_thread
+        if thread and thread.isRunning():
+            if isinstance(self._active_worker, SyncWorker):
+                # Closing mid-install would kill the copy and could leave a skill half-written.
+                QMessageBox.information(self, "กำลังติดตั้ง", "กำลังติดตั้ง Skills อยู่ กรุณารอให้เสร็จก่อนปิดโปรแกรม")
+                event.ignore()
+                return
+            thread.quit()
+            if not thread.wait(1000):  # download blocked on the network: it only writes a temp dir
+                thread.terminate()
+                thread.wait(1000)
         self._cleanup_temp()
         super().closeEvent(event)
 
 
+_LOG_PATH = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SkillAgentsSync" / "sync.log"
+log = logging.getLogger("skill-agents-sync")
+
+
+def setup_diagnostics() -> None:
+    """Windowed exes have no console: keep a log file, and dump a traceback even on a hard crash."""
+    try:
+        _LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        handler = logging.handlers.RotatingFileHandler(_LOG_PATH, maxBytes=512 * 1024, backupCount=1, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(handler)
+        log.setLevel(logging.INFO)
+        faulthandler.enable(open(_LOG_PATH.with_name("crash.log"), "a", encoding="utf-8"))  # noqa: SIM115
+        sys.excepthook = lambda *exc: log.critical("uncaught exception", exc_info=exc)
+        log.info("start python=%s frozen=%s", sys.version.split()[0], getattr(sys, "frozen", False))
+    except OSError:
+        pass  # a read-only profile must not stop the app from opening
+
+
 def run_gui(force_github: bool = False) -> int:
+    setup_diagnostics()
     app = QApplication.instance() or QApplication(sys.argv)
     window = SkillSyncWindow(force_github=force_github)
     window.show()
