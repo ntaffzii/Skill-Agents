@@ -1,0 +1,14 @@
+{
+  "name": "slide-deck-skill",
+  "private": true,
+  "description": "Builds editable .pptx decks from deck.json for the slide-deck agent skill",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node scripts/build.js --self-test"
+  },
+  "dependencies": {
+    "pptxgenjs": "3.12.0"
+  }
+}
