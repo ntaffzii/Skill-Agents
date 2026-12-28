@@ -28,8 +28,12 @@ def app():
 
 
 @pytest.fixture()
-def window(app, monkeypatch):
+def window(app, monkeypatch, tmp_path):
     monkeypatch.chdir(ROOT)  # find_local_repo_root() -> this repo, so no network
+    for var in ("USERPROFILE", "HOME"):  # an empty home: comparing real installed skills can outlast _spin
+        monkeypatch.setenv(var, str(tmp_path))
+    # closing mid-sync opens this modal box; with nobody to click it, a failed test would hang the run
+    monkeypatch.setattr(sync_gui.QMessageBox, "information", lambda *a, **k: None)
     win = sync_gui.SkillSyncWindow()
     win._select_all_providers()
     yield win
