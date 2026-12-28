@@ -483,15 +483,19 @@ height = lines × size × lineSpacing
 > Revision note 1 (27 ธ.ค. 2569): ทดสอบกฎ WORKLOG (PR #8) ข้าม session และข้ามเครื่องมือแล้ว พบว่าโมเดลเล็กไม่เขียน log เมื่อ commit งานไปแล้วหรือติดปัญหาก่อนเริ่มแก้ จึงเพิ่มข้อตรวจก่อนจบคำตอบ
 >
 > Revision note 2 (27 ธ.ค. 2569): merge #7, #5, #1, #4 แล้ว ผู้ใช้ให้พัก #6 ไว้ก่อน และให้ทดสอบกฎ WORKLOG กับหลายโมเดล พร้อมส่งกฎให้ถึงทุกเครื่องมือ (ดูหัวข้อถัดไป)
+>
+> Revision note 3 (28 ธ.ค. 2569): merge #8 รัน `sync full` จาก `main` และออก release v1.1.0 แล้ว เหลือ #6 ที่พักไว้
 
 ลำดับ: #8 → #7 → #5 → #1 → #6 → #4 → `sync full` จาก `main` → release v1.1.0 (ถามผู้ใช้ก่อน)
 
-- [ ] #8 กฎ WORKLOG: ทดสอบและแก้กฎแล้ว รอ merge
+- [x] #8 กฎ WORKLOG: ผลทดสอบอยู่ใน `docs/benchmarks/WORKLOG_RULE_BENCHMARK.md`
 - [x] #7 ตัวการ์ตูนและฟอนต์ 17 แบบ
 - [x] #5 `clarify-intent`: ย้ายไป `skills/clarify-intent/` แล้ว
 - [x] #1 `diagram-design`: ย้ายไป `skills/diagram-design/` แล้ว
 - [ ] #6 สกิลวิดีโอ: พักไว้ ผู้ใช้ยังทำไม่เสร็จ
 - [x] #4 เวอร์ชัน 1.1.0
+- [x] `sync full` จาก `main`
+- [x] release v1.1.0
 
 ## ส่งกฎ WORKLOG ให้ถึงทุกเครื่องมือ (PR #8)
 
@@ -501,4 +505,5 @@ height = lines × size × lineSpacing
 - Claude Code และ Cursor ได้เฉพาะหัวข้อ Work log เป็นไฟล์แยก
 - Codex, OpenCode, Qwen และ ZCode ได้หัวข้อ Work log ในบล็อกที่มีเครื่องหมาย ข้อความเดิมของผู้ใช้อยู่ครบ
 - LM Studio ไม่มีไฟล์กฎกลาง · Gemini CLI ไม่รับบัญชีนี้แล้ว จึงไม่เพิ่ม
-- ยังไม่ได้พิสูจน์ในเครื่องนี้: Codex, Cursor, Qwen, ZCode และ `~/.claude/rules` ระดับผู้ใช้ (ยึดตามเอกสาร)
+- หลังติดตั้งจริง Claude Code, Antigravity และ Grok ทำตามกฎแล้ว (ลองเครื่องมือละ 1 งาน)
+- ยังไม่ได้พิสูจน์ในเครื่องนี้: Codex, Cursor, Qwen และ ZCode (ยึดตามเอกสาร)
