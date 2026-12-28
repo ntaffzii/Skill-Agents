@@ -448,7 +448,8 @@ def test_unselected_tools_get_nothing(wl):
     assert [k for k in core.WORKLOG_TARGETS if _target(wl, k).exists()] == ["4"]
 
 
-def test_real_agents_md_section_ends_with_its_fence():
+def test_real_agents_md_section_is_whole():
     text = (Path(__file__).resolve().parent.parent / "AGENTS.md").read_text(encoding="utf-8")
     section = core._worklog_section(text)
-    assert section and section.endswith("## Decided\n```\n")
+    assert section and "## Decided\n```\n" in section and "### Sub-agents: ask before big work" in section
+    assert "## Model routing" not in section

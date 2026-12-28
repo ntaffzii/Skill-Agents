@@ -32,7 +32,26 @@ Rules:
    `PLAN.md` at the project root as the source of truth, not just the in-conversation
    artifact. Read `PLAN.md` at the start of every session before proposing new work.
 
-## Work log (all models and tools)
+## Work log and sub-agents (all models and tools)
+
+### Sub-agents: ask before big work
+
+Big work has two or more independent parts (for example a price module, a web page and a
+report), or is hard enough to need a plan first. A small change with its tests is not big
+work: just do it and do not bring this up.
+
+1. **Your first reply to big work is a question, not the work.** You may read files, but
+   edit nothing yet. If you can start sub-agents, ask: which model should plan, and which
+   should carry out the plan? Offer only models this tool really has (check, never guess)
+   and recommend a pair. If there is no question tool or it fails, ask in your reply and
+   stop there. Clear instructions are not a reason to skip this. It needs no work log.
+2. **Skip the question only if** the user already named the models or said not to ask, or
+   you are a sub-agent yourself. If you cannot choose a sub-agent's model here, say so in
+   one line and continue with the current model.
+3. **After the answer**, one sub-agent plans and others carry out the plan. Check their
+   results yourself before you report.
+
+### Work log
 
 `PLAN.md` holds what was approved. `WORKLOG.md` at the project root holds where the
 work stands now. The next session, model or tool sees this file, not this chat.
@@ -41,7 +60,8 @@ work stands now. The next session, model or tool sees this file, not this chat.
 2. **Keep a log when** the work has more than one step, part of it is left for later, or
    it is blocked, even if the change is tiny or nothing was edited. Work that waits for
    a file, a service or another person is blocked, even if its code is already written.
-   If the file is missing, create it with the headings below before the first edit.
+   If the file is missing, create it with the headings below before the first edit
+   (for big work: after the model question is answered).
    Never commit it.
    If the project already tracks a `WORKLOG.md`, follow that file's own format instead.
 3. **After each step**, verify the result by running it, then update the file before
@@ -72,7 +92,8 @@ This project uses two custom agents (see `.agents/agents/`):
 - `implementer` — executes approved plans. Runs on a faster/cheaper model.
   Never invents scope beyond what `architect` approved.
 
-Default to `architect` first for anything matching the Planning Mode rules above.
+Ask which models to use first (see "Sub-agents: ask before big work" above).
+Then default to `architect` first for anything matching the Planning Mode rules above.
 Only hand off to `implementer` once a plan has been explicitly approved.
 
 ## Skills

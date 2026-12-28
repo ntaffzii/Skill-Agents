@@ -6,7 +6,6 @@ model: inherit
 subagent: true
 tools:
   - run_command
-  - edit_file
   - replace_file_content
   - write_to_file
   - view_file

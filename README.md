@@ -86,7 +86,7 @@ Supported providers:
 
 Cursor and Grok Build also read `~/.claude/skills/`. When Claude Code (`2`) is selected in the same run, their skill copy is skipped to avoid duplicates, unless they already have their own copy, which is updated. Selected without Claude Code, they get their own copy.
 
-Global rules: `.\sync full` writes rules for every selected tool. Antigravity (`~/.gemini/config/rules/global_agents.md`, always rewritten in `full` mode) and Grok Build (`~/.grok/rules/global_agents.md`) get the whole `AGENTS.md`; a project's own `AGENTS.md` loads in Grok only after you trust the folder. The other tools get only the "Work log" section:
+Global rules: `.\sync full` writes rules for every selected tool. Antigravity (`~/.gemini/config/rules/global_agents.md`, always rewritten in `full` mode) and Grok Build (`~/.grok/rules/global_agents.md`) get the whole `AGENTS.md`; a project's own `AGENTS.md` loads in Grok only after you trust the folder. The other tools get only the "Work log and sub-agents" section:
 
 | Tool | File |
 | :-- | :-- |
