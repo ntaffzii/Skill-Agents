@@ -54,7 +54,7 @@ This repo includes cross-platform sync launchers (`sync.bat`, `sync.ps1`, `sync.
 
 # Quick one-word shortcuts
 .\sync all                   # Sync all skills to all providers (safe: does not overwrite rules/agents)
-.\sync full                  # Sync all skills + Antigravity agents/rules + Grok rules + dist/global_cursorrules.md
+.\sync full                  # Sync all skills + Antigravity agents + global rules of each tool + dist/global_cursorrules.md
 .\sync thai antigravity      # Sync specific skill to specific provider
 .\sync --all -p antigravity,claude --dry-run
 
@@ -86,9 +86,21 @@ Supported providers:
 
 Cursor and Grok Build also read `~/.claude/skills/`. When Claude Code (`2`) is selected in the same run, their skill copy is skipped to avoid duplicates, unless they already have their own copy, which is updated. Selected without Claude Code, they get their own copy.
 
-Global rules: `.\sync full` writes `~/.grok/rules/global_agents.md` when Grok Build is selected (a project's own `AGENTS.md` loads in Grok only after you trust the folder). Cursor has no user-level rules file: paste `dist/global_cursorrules.md` into Customize -> Rules, or rely on each project's `AGENTS.md`.
+Global rules: `.\sync full` writes rules for every selected tool. Antigravity (`~/.gemini/config/rules/global_agents.md`, always rewritten in `full` mode) and Grok Build (`~/.grok/rules/global_agents.md`) get the whole `AGENTS.md`; a project's own `AGENTS.md` loads in Grok only after you trust the folder. The other tools get only the "Work log" section:
 
-Backups: syncing replaces an installed skill folder. Installed files that would be removed or changed are first copied to `~/.skill-agents-backup/<YYYYmmdd-HHMMSS>/<provider>/<skill>/` (a `-2`, `-3` suffix is added if that folder exists; `node_modules` is not backed up, reinstall it). To restore, copy the files from there back into the tool's skill folder. If the source has no top-level `SKILL.md` but the installed skill does, that skill is skipped. In `full` mode, an Antigravity agent file or a global rules file with different content is backed up first, under `antigravity/agents/`, `antigravity/rules/` or `grok/rules/` in the same folder.
+| Tool | File |
+| :-- | :-- |
+| Claude Code | `~/.claude/rules/skill-agents-work-log.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` (marked block) |
+| Qwen Code | `~/.qwen/QWEN.md` (marked block) |
+| ZCode | `~/.zcode/AGENTS.md` (marked block) |
+| Codex CLI | `~/.codex/AGENTS.md` (marked block; a non-empty `AGENTS.override.md` replaces it) |
+| Cursor | `~/.cursor/rules/skill-agents-work-log.mdc` |
+| LM Studio | none (no global rules file) |
+
+In a marked block file only the text between `<!-- skill-agents:work-log:start -->` and `<!-- skill-agents:work-log:end -->` is replaced; your own text is kept. A file that is not UTF-8 or has broken markers is left untouched and reported as failed. OpenCode is skipped if creating its `AGENTS.md` would stop it reading your `~/.claude/CLAUDE.md`. If Cursor does not load its file, paste `dist/global_cursorrules.md` into Customize -> Rules, or rely on each project's `AGENTS.md`.
+
+Backups: syncing replaces an installed skill folder. Installed files that would be removed or changed are first copied to `~/.skill-agents-backup/<YYYYmmdd-HHMMSS>/<provider>/<skill>/` (a `-2`, `-3` suffix is added if that folder exists; `node_modules` is not backed up, reinstall it). To restore, copy the files from there back into the tool's skill folder. If the source has no top-level `SKILL.md` but the installed skill does, that skill is skipped. In `full` mode, an Antigravity agent file or a global rules file with different content is backed up first, under `antigravity/agents/` or `<tool>/rules/` in the same folder.
 
 Full usage guide: [docs/SYNC_SKILLS_GUIDE.md](docs/SYNC_SKILLS_GUIDE.md)
 
