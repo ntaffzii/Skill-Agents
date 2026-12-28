@@ -499,7 +499,7 @@ class SkillSyncWindow(QMainWindow):
 
     def __init__(self, force_github: bool = False) -> None:
         super().__init__()
-        self.setWindowTitle("Skill-Agents Sync")
+        self.setWindowTitle(f"Skill-Agents Sync {core.APP_VERSION}")
         self.resize(1080, 740)
         self.setMinimumSize(900, 640)
 
@@ -1578,7 +1578,10 @@ def setup_diagnostics() -> None:
         log.setLevel(logging.INFO)
         faulthandler.enable(open(_LOG_PATH.with_name("crash.log"), "a", encoding="utf-8"))  # noqa: SIM115
         sys.excepthook = lambda *exc: log.critical("uncaught exception", exc_info=exc)
-        log.info("start python=%s frozen=%s", sys.version.split()[0], getattr(sys, "frozen", False))
+        log.info(
+            "start version=%s python=%s frozen=%s",
+            core.APP_VERSION, sys.version.split()[0], getattr(sys, "frozen", False),
+        )
     except OSError:
         pass  # a read-only profile must not stop the app from opening
 

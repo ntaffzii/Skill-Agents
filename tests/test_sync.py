@@ -50,6 +50,10 @@ def _spin(cond, seconds=8.0):
     return False
 
 
+def test_window_title_shows_version(window):
+    assert window.windowTitle() == f"Skill-Agents Sync {core.APP_VERSION}"
+
+
 def test_sync_finish_runs_on_gui_thread(window, monkeypatch):
     seen: list[threading.Thread] = []
     monkeypatch.setattr(

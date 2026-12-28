@@ -231,6 +231,7 @@ Skill-Agents/
 - `deep-planning/` - structured planning workflow before code changes
 - `diagram-design/` - architecture, flowchart, sequence, ER and more as PNG/SVG/HTML, with Mermaid, draw.io, Excalidraw and PlantUML import
 - `engineering/` - diagnose, TDD, code review, architecture review, UI design engineering, UX/UI design assessment
+- `git-attribution/` - asks once whether AI may be credited in commits, tags and PRs, then remembers the answer
 - `research/` - news, GitHub skill research, project discovery, claim/citation integrity check, repo-tour
 - `productivity/` - handoff, prompt improvement, reports, automation, inbox triage, grill-with-docs
 - `slide-deck/` - editable 16:9 `.pptx` presentations in Thai, English, or bilingual (4 styles, 16 layouts, Thai fit-checks, 8 cartoon characters plus your own, 17 bundled fonts)
@@ -243,6 +244,10 @@ Skill-Agents/
 - `personal/` - private/personal preferences and daily-agent workflow
 - `in-progress/` - draft skills
 - `deprecated/` - retired skills with replacement guidance
+
+### Third-party skills (not included)
+
+- [logo-design](https://github.com/kaankiziltug/logo-design-skill) by kaankiziltug (MIT) - logo and brand-mark design from brief to production files. Install it from its own repo: `npx skills add https://github.com/kaankiziltug/logo-design-skill --skill logo-design`. Its library contains 1,432 real brand logos; these are trademarks of their owners and are not covered by the MIT license.
 
 ## Portable Skill.md
 
@@ -334,6 +339,8 @@ Artifacts are written to `dist/release/`:
 - `SkillAgentsSync.exe` (single file)
 - `SkillAgentsSync-windows-x64.zip` (unpacked folder, opens faster)
 - `SHA256SUMS.txt`
+
+Before tagging, set the new version in `pyproject.toml` and in `APP_VERSION` (`scripts/sync_skills.py`), then run `uv lock`. A test fails if the first two differ.
 
 To trigger an automated GitHub Release via [.github/workflows/release.yml](.github/workflows/release.yml):
 

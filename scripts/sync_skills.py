@@ -27,6 +27,7 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
+APP_VERSION = "1.1.0"  # same as pyproject.toml, which the packaged exe cannot read (tests compare them)
 DEFAULT_GITHUB_REPO = "ntaffzii/Skill-Agents"
 DEFAULT_GITHUB_BRANCH = "main"
 IGNORED_NAMES = frozenset(

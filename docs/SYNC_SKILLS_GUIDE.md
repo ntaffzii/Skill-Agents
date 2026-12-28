@@ -140,6 +140,7 @@ Copy-Item -Recurse -Force "$HOME\.skill-agents-backup\<วันเวลา>\cl
   ```
   ผลลัพธ์จะอยู่ที่ `dist/release/SkillAgentsSync.exe` (ไฟล์เดียว), `SkillAgentsSync-windows-x64.zip` (โฟลเดอร์แบบ onedir เปิดเร็วกว่า), และ `SHA256SUMS.txt`
 - **รันเทสต์:** `uv sync --frozen --extra gui --extra test` แล้ว `.venv\Scripts\python -m pytest tests -q`
+- **ก่อนออกเวอร์ชันใหม่:** แก้เลขเวอร์ชันใน `pyproject.toml` และ `APP_VERSION` ใน `scripts/sync_skills.py` ให้ตรงกัน แล้วรัน `uv lock` (ถ้าสองไฟล์แรกไม่ตรงกัน เทสต์จะไม่ผ่าน)
 
 ---
 
