@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -453,3 +454,8 @@ def test_real_agents_md_section_is_whole():
     section = core._worklog_section(text)
     assert section and "## Decided\n```\n" in section and "### Sub-agents: ask before big work" in section
     assert "## Model routing" not in section
+
+
+def test_app_version_matches_pyproject():
+    pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+    assert core.APP_VERSION == tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]

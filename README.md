@@ -335,6 +335,8 @@ Artifacts are written to `dist/release/`:
 - `SkillAgentsSync-windows-x64.zip` (unpacked folder, opens faster)
 - `SHA256SUMS.txt`
 
+Before tagging, set the new version in `pyproject.toml` and in `APP_VERSION` (`scripts/sync_skills.py`), then run `uv lock`. A test fails if the first two differ.
+
 To trigger an automated GitHub Release via [.github/workflows/release.yml](.github/workflows/release.yml):
 
 ```bash
