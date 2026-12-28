@@ -135,6 +135,15 @@
         "root":  "skills"
     },
     {
+        "id":  "git-attribution",
+        "category":  "git-attribution",
+        "role":  "category-index",
+        "tier":  "prose",
+        "path":  "skills/git-attribution/SKILL.md",
+        "description":  "Decide whether AI may be credited in git history, once, and then follow that answer. Use before every git commit, merge, rebase, tag or push, and before writing a pull request title or description, in any repository. Covers co-author trailers, \"Generated with\" footers and any other wording that credits an AI. Asks the user the first time, remembers the answer in their profile, and respects project rules on disclosing AI use. Not for read-only git commands such as status, log or diff.",
+        "root":  "skills"
+    },
+    {
         "id":  "in-progress",
         "category":  "in-progress",
         "role":  "category-index",
