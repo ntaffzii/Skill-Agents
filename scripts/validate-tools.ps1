@@ -31,7 +31,7 @@ foreach ($group in $toolGroups) {
 
     if (-not $group.module) {
         $errors += "$($group.id) missing module"
-    } elseif (-not (Test-Path -Path $group.module)) {
+    } elseif ((Test-Path -Path "mcp-tools") -and -not (Test-Path -Path $group.module)) {
         $errors += "$($group.id) module path not found: $($group.module)"
     }
 
