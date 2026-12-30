@@ -72,7 +72,8 @@ work stands now. The next session, model or tool sees this file, not this chat.
    After 2 failures of the same approach, change approach or ask the user.
 5. **Before ending your reply**, check: is anything unfinished, postponed, blocked or waiting?
    Does the reply say that something is still missing or needed? If either is yes,
-   `WORKLOG.md` must exist and its next step must be enough to continue from.
+   `WORKLOG.md` must exist, and `Next step` must list every step that is left, also the
+   ones the user put off to a later session, in enough detail to continue from.
    Committing the code or telling the user does not replace this.
 6. **Keep it current and under 80 lines.** Delete what is no longer true. No secrets.
 7. **When all the work is done**, move reusable lessons to long-term memory or `docs/`,
