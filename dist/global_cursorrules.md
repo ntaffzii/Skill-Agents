@@ -76,7 +76,8 @@ work stands now. The next session, model or tool sees this file, not this chat.
    Committing the code or telling the user does not replace this.
 6. **Keep it current and under 80 lines.** Delete what is no longer true. No secrets.
 7. **When all the work is done**, move reusable lessons to long-term memory or `docs/`,
-   then clear the file.
+   then clear the file. "All the work" includes steps left for a later session: while any
+   step is left, keep `WORKLOG.md` and never delete or clear it.
 
 ```markdown
 ## Doing now
