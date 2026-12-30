@@ -351,7 +351,7 @@ git push origin v1.0.0
 
 ## Validate
 
-From the combined workspace (when `mcp-tools/` is present):
+From the repository root (MCP tool checks are skipped when `mcp-tools/` is not present):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate-all.ps1
